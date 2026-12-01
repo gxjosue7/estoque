@@ -1,10 +1,12 @@
 import { apagarSessao, lerToken } from "./sessao.js";
 
+const NOMES_CAMPOS = { username: "Usuário", password: "Senha" };
+
 function textoErro(detalhe) {
   if (!detalhe) return "Não foi possível completar a operação.";
   if (typeof detalhe === "string") return detalhe;
   return Object.entries(detalhe)
-    .map(([campo, mensagem]) => `${campo}: ${mensagem}`)
+    .map(([campo, mensagem]) => `${NOMES_CAMPOS[campo] ?? campo}: ${mensagem}`)
     .join(" · ");
 }
 
