@@ -1,0 +1,16 @@
+.msg {
+  padding: 9px 12px;
+  border-radius: 6px;
+  margin-bottom: 12px;
+  border: 1px solid var(--bd);
+}
+
+.msg.erro {
+  color: var(--err);
+  border-color: var(--err);
+}
+
+.msg.ok {
+  color: var(--ok);
+  border-color: var(--ok);
+}

@@ -1,0 +1,24 @@
+:root {
+  --bg: #f6f7f9;
+  --card: #fff;
+  --txt: #1c2024;
+  --mut: #6b7280;
+  --bd: #dfe3e8;
+  --pri: #2563eb;
+  --pri-t: #fff;
+  --err: #b91c1c;
+  --ok: #15803d;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14171a;
+    --card: #1d2125;
+    --txt: #e8eaed;
+    --mut: #9aa3ad;
+    --bd: #2f353b;
+    --pri: #3b82f6;
+    --err: #f87171;
+    --ok: #4ade80;
+  }
+}

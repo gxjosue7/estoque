@@ -1,0 +1,7 @@
+.oculto {
+  display: none !important;
+}
+
+.mut {
+  color: var(--mut);
+}

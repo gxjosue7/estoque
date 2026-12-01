@@ -1,0 +1,9 @@
+.tabs button {
+  border-radius: 6px 6px 0 0;
+}
+
+.tabs button.on {
+  background: var(--pri);
+  color: var(--pri-t);
+  border-color: var(--pri);
+}

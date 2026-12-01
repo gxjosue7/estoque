@@ -1,0 +1,16 @@
+input,
+select,
+textarea {
+  background: var(--bg);
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+  padding: 7px 9px;
+  width: 100%;
+}
+
+label {
+  display: block;
+  font-size: 13px;
+  color: var(--mut);
+  margin-bottom: 10px;
+}

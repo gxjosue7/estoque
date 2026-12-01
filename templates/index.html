@@ -1,402 +1,599 @@
-<!DOCTYPE html>
+{% load static %}
+<!doctype html>
 <html lang="pt-br">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Controle de Estoque</title>
-<style>
-  :root { --bg:#f6f7f9; --card:#fff; --txt:#1c2024; --mut:#6b7280; --bd:#dfe3e8; --pri:#2563eb; --pri-t:#fff; --err:#b91c1c; --ok:#15803d; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#14171a; --card:#1d2125; --txt:#e8eaed; --mut:#9aa3ad; --bd:#2f353b; --pri:#3b82f6; --err:#f87171; --ok:#4ade80; }
-  }
-  * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.45 system-ui, sans-serif; background:var(--bg); color:var(--txt); }
-  header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:12px 20px; background:var(--card); border-bottom:1px solid var(--bd); flex-wrap:wrap; }
-  header h1 { margin:0; font-size:18px; }
-  main { max-width:1050px; margin:20px auto; padding:0 16px; }
-  .card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:16px; margin-bottom:16px; }
-  input, select, textarea, button { font:inherit; color:inherit; }
-  input, select, textarea { background:var(--bg); border:1px solid var(--bd); border-radius:6px; padding:7px 9px; width:100%; }
-  button { background:var(--card); border:1px solid var(--bd); border-radius:6px; padding:7px 12px; cursor:pointer; }
-  button.pri { background:var(--pri); border-color:var(--pri); color:var(--pri-t); }
-  button.link { border:none; background:none; color:var(--pri); padding:2px 6px; }
-  button.perigo { color:var(--err); }
-  button:disabled { opacity:.45; cursor:default; }
-  label { display:block; font-size:13px; color:var(--mut); margin-bottom:10px; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; align-items:end; }
-  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-  .tabs button { border-radius:6px 6px 0 0; }
-  .tabs button.on { background:var(--pri); color:var(--pri-t); border-color:var(--pri); }
-  .tabela { overflow-x:auto; }
-  table { width:100%; border-collapse:collapse; }
-  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--bd); white-space:nowrap; }
-  th { font-size:13px; color:var(--mut); font-weight:600; }
-  td.num, th.num { text-align:right; }
-  .baixo { color:var(--err); font-weight:600; }
-  .msg { padding:9px 12px; border-radius:6px; margin-bottom:12px; border:1px solid var(--bd); }
-  .msg.erro { color:var(--err); border-color:var(--err); }
-  .msg.ok { color:var(--ok); border-color:var(--ok); }
-  .oculto { display:none !important; }
-  dialog { background:var(--card); color:var(--txt); border:1px solid var(--bd); border-radius:10px; padding:20px; width:min(460px, 94vw); }
-  dialog::backdrop { background:rgba(0,0,0,.5); }
-  .pag { display:flex; justify-content:space-between; align-items:center; margin-top:12px; color:var(--mut); }
-  .mut { color:var(--mut); }
-</style>
-</head>
-<body>
-<header>
-  <h1>Controle de Estoque</h1>
-  <div class="row">
-    <span id="usuario" class="mut"></span>
-    <button id="btnEntrar" class="pri">Entrar</button>
-    <button id="btnSair" class="oculto">Sair</button>
-  </div>
-</header>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Controle de Estoque</title>
+    <link rel="stylesheet" href="{% static 'css/base/variaveis.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/base/base.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/layout/layout.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/componentes/botoes.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/componentes/formularios.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/componentes/abas.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/componentes/tabela.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/componentes/mensagens.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/componentes/modal.css' %}" />
+    <link rel="stylesheet" href="{% static 'css/utilitarios.css' %}" />
+  </head>
+  <body>
+    <header>
+      <h1>Controle de Estoque</h1>
+      <div class="row">
+        <span id="usuario" class="mut"></span>
+        <button id="btnEntrar" class="pri">Entrar</button>
+        <button id="btnSair" class="oculto">Sair</button>
+      </div>
+    </header>
 
-<main>
-  <div id="aviso"></div>
+    <main>
+      <div id="aviso"></div>
 
-  <div class="tabs row" style="gap:4px;margin-bottom:-1px">
-    <button id="tabProd" class="on">Produtos</button>
-    <button id="tabMov" class="oculto">Movimentações</button>
-  </div>
+      <div class="tabs row" style="gap: 4px; margin-bottom: -1px">
+        <button id="tabProd" class="on">Produtos</button>
+        <button id="tabMov" class="oculto">Movimentações</button>
+      </div>
 
-  <!-- PRODUTOS -->
-  <section id="viewProd" class="card">
-    <div class="grid" style="margin-bottom:12px">
-      <label>Busca (nome, marca, descrição)<input id="fSearch" placeholder="ex.: mouse"></label>
-      <label>Marca<input id="fMarca" placeholder="ex.: Dell"></label>
-      <label>Preço mín.<input id="fPrecoMin" type="number" min="0" step="0.01"></label>
-      <label>Preço máx.<input id="fPrecoMax" type="number" min="0" step="0.01"></label>
-      <label>Estoque mín.<input id="fEstMin" type="number" min="0" step="1"></label>
-      <label>Estoque máx.<input id="fEstMax" type="number" min="0" step="1"></label>
-      <label>Ordenar por
-        <select id="fOrdem">
-          <option value="">Padrão</option>
-          <option value="nome">Nome (A→Z)</option><option value="-nome">Nome (Z→A)</option>
-          <option value="preco">Preço (menor)</option><option value="-preco">Preço (maior)</option>
-          <option value="marca">Marca (A→Z)</option><option value="-marca">Marca (Z→A)</option>
-          <option value="estoque">Estoque (menor)</option><option value="-estoque">Estoque (maior)</option>
-        </select>
-      </label>
-      <label>Por página
-        <select id="fTamanho"><option>5</option><option selected>10</option><option>20</option><option>50</option></select>
-      </label>
-    </div>
-    <div class="row" style="margin-bottom:12px">
-      <button id="btnFiltrar" class="pri">Filtrar</button>
-      <button id="btnLimpar">Limpar</button>
-      <span style="flex:1"></span>
-      <button id="btnNovo" class="pri oculto">+ Novo produto</button>
-    </div>
-    <div class="tabela">
-      <table>
-        <thead><tr><th>Nome</th><th>Marca</th><th>Categoria</th><th class="num">Preço</th><th class="num">Estoque</th><th></th></tr></thead>
-        <tbody id="tbProd"></tbody>
-      </table>
-    </div>
-    <div class="pag">
-      <span id="infoPag"></span>
-      <span class="row">
-        <button id="btnAnt">‹ Anterior</button>
-        <button id="btnProx">Próxima ›</button>
-      </span>
-    </div>
-  </section>
+      <!-- PRODUTOS -->
+      <section id="viewProd" class="card">
+        <div class="grid" style="margin-bottom: 12px">
+          <label
+            >Busca (nome, marca, descrição)<input
+              id="fSearch"
+              placeholder="ex.: mouse"
+          /></label>
+          <label>Marca<input id="fMarca" placeholder="ex.: Dell" /></label>
+          <label
+            >Preço mín.<input id="fPrecoMin" type="number" min="0" step="0.01"
+          /></label>
+          <label
+            >Preço máx.<input id="fPrecoMax" type="number" min="0" step="0.01"
+          /></label>
+          <label
+            >Estoque mín.<input id="fEstMin" type="number" min="0" step="1"
+          /></label>
+          <label
+            >Estoque máx.<input id="fEstMax" type="number" min="0" step="1"
+          /></label>
+          <label
+            >Ordenar por
+            <select id="fOrdem">
+              <option value="">Padrão</option>
+              <option value="nome">Nome (A→Z)</option>
+              <option value="-nome">Nome (Z→A)</option>
+              <option value="preco">Preço (menor)</option>
+              <option value="-preco">Preço (maior)</option>
+              <option value="marca">Marca (A→Z)</option>
+              <option value="-marca">Marca (Z→A)</option>
+              <option value="estoque">Estoque (menor)</option>
+              <option value="-estoque">Estoque (maior)</option>
+            </select>
+          </label>
+          <label
+            >Por página
+            <select id="fTamanho">
+              <option>5</option>
+              <option selected>10</option>
+              <option>20</option>
+              <option>50</option>
+            </select>
+          </label>
+        </div>
+        <div class="row" style="margin-bottom: 12px">
+          <button id="btnFiltrar" class="pri">Filtrar</button>
+          <button id="btnLimpar">Limpar</button>
+          <span style="flex: 1"></span>
+          <button id="btnNovo" class="pri oculto">+ Novo produto</button>
+        </div>
+        <div class="tabela">
+          <table>
+            <thead>
+              <tr>
+                <th>Nome</th>
+                <th>Marca</th>
+                <th>Categoria</th>
+                <th class="num">Preço</th>
+                <th class="num">Estoque</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="tbProd"></tbody>
+          </table>
+        </div>
+        <div class="pag">
+          <span id="infoPag"></span>
+          <span class="row">
+            <button id="btnAnt">‹ Anterior</button>
+            <button id="btnProx">Próxima ›</button>
+          </span>
+        </div>
+      </section>
 
-  <!-- MOVIMENTAÇÕES -->
-  <section id="viewMov" class="card oculto">
-    <div class="tabela">
-      <table>
-        <thead><tr><th>Data</th><th>Produto</th><th>Tipo</th><th class="num">Qtd.</th><th>Usuário</th></tr></thead>
-        <tbody id="tbMov"></tbody>
-      </table>
-    </div>
-  </section>
-</main>
+      <!-- MOVIMENTAÇÕES -->
+      <section id="viewMov" class="card oculto">
+        <div class="tabela">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Produto</th>
+                <th>Tipo</th>
+                <th class="num">Qtd.</th>
+                <th>Usuário</th>
+              </tr>
+            </thead>
+            <tbody id="tbMov"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
 
-<!-- Login / registro -->
-<dialog id="dlgAuth">
-  <form id="formAuth" method="dialog">
-    <h3 id="authTitulo" style="margin-top:0">Entrar</h3>
-    <div id="erroAuth"></div>
-    <label>Usuário<input id="aUser" autocomplete="username" required></label>
-    <label>Senha<input id="aPass" type="password" autocomplete="current-password" required></label>
-    <div class="row">
-      <button type="submit" class="pri" id="aEnviar">Entrar</button>
-      <button type="button" id="aCancelar">Cancelar</button>
-      <span style="flex:1"></span>
-      <button type="button" class="link" id="aTroca">Criar conta</button>
-    </div>
-  </form>
-</dialog>
+    <!-- Login / registro -->
+    <dialog id="dlgAuth">
+      <form id="formAuth" method="dialog">
+        <h3 id="authTitulo" style="margin-top: 0">Entrar</h3>
+        <div id="erroAuth"></div>
+        <label
+          >Usuário<input id="aUser" autocomplete="username" required
+        /></label>
+        <label
+          >Senha<input
+            id="aPass"
+            type="password"
+            autocomplete="current-password"
+            required
+        /></label>
+        <div class="row">
+          <button type="submit" class="pri" id="aEnviar">Entrar</button>
+          <button type="button" id="aCancelar">Cancelar</button>
+          <span style="flex: 1"></span>
+          <button type="button" class="link" id="aTroca">Criar conta</button>
+        </div>
+      </form>
+    </dialog>
 
-<!-- Produto -->
-<dialog id="dlgProd">
-  <form id="formProd" method="dialog">
-    <h3 id="prodTitulo" style="margin-top:0">Novo produto</h3>
-    <div id="erroProd"></div>
-    <label>Nome<input id="pNome" required></label>
-    <div class="grid">
-      <label>Marca<input id="pMarca" required></label>
-      <label>Preço (R$)<input id="pPreco" type="number" step="0.01" required></label>
-      <label>Estoque<input id="pEstoque" type="number" step="1" required></label>
-    </div>
-    <label>Categoria
-      <span class="row"><select id="pCategoria" style="flex:1"></select><button type="button" id="btnNovaCat">+</button></span>
-    </label>
-    <label>Descrição (opcional, até 500)<textarea id="pDescricao" rows="3"></textarea></label>
-    <div class="row">
-      <button type="submit" class="pri">Salvar</button>
-      <button type="button" id="pCancelar">Cancelar</button>
-    </div>
-  </form>
-</dialog>
+    <!-- Produto -->
+    <dialog id="dlgProd">
+      <form id="formProd" method="dialog">
+        <h3 id="prodTitulo" style="margin-top: 0">Novo produto</h3>
+        <div id="erroProd"></div>
+        <label>Nome<input id="pNome" required /></label>
+        <div class="grid">
+          <label>Marca<input id="pMarca" required /></label>
+          <label
+            >Preço (R$)<input id="pPreco" type="number" step="0.01" required
+          /></label>
+          <label
+            >Estoque<input id="pEstoque" type="number" step="1" required
+          /></label>
+        </div>
+        <label
+          >Categoria
+          <span class="row"
+            ><select id="pCategoria" style="flex: 1"></select
+            ><button type="button" id="btnNovaCat">+</button></span
+          >
+        </label>
+        <label
+          >Descrição (opcional, até 500)<textarea
+            id="pDescricao"
+            rows="3"
+          ></textarea>
+        </label>
+        <div class="row">
+          <button type="submit" class="pri">Salvar</button>
+          <button type="button" id="pCancelar">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
 
-<!-- Movimentação -->
-<dialog id="dlgMov">
-  <form id="formMov" method="dialog">
-    <h3 id="movTitulo" style="margin-top:0">Movimentar estoque</h3>
-    <div id="erroMov"></div>
-    <label>Tipo
-      <select id="mTipo"><option value="ENTRADA">Entrada</option><option value="SAIDA">Saída</option></select>
-    </label>
-    <label>Quantidade<input id="mQtd" type="number" min="1" step="1" value="1" required></label>
-    <div class="row">
-      <button type="submit" class="pri">Registrar</button>
-      <button type="button" id="mCancelar">Cancelar</button>
-    </div>
-  </form>
-</dialog>
+    <!-- Movimentação -->
+    <dialog id="dlgMov">
+      <form id="formMov" method="dialog">
+        <h3 id="movTitulo" style="margin-top: 0">Movimentar estoque</h3>
+        <div id="erroMov"></div>
+        <label
+          >Tipo
+          <select id="mTipo">
+            <option value="ENTRADA">Entrada</option>
+            <option value="SAIDA">Saída</option>
+          </select>
+        </label>
+        <label
+          >Quantidade<input
+            id="mQtd"
+            type="number"
+            min="1"
+            step="1"
+            value="1"
+            required
+        /></label>
+        <div class="row">
+          <button type="submit" class="pri">Registrar</button>
+          <button type="button" id="mCancelar">Cancelar</button>
+        </div>
+      </form>
+    </dialog>
 
-<script>
-const API = "/api";
-const $ = (id) => document.getElementById(id);
-let token = localStorage.getItem("token");
-let usuario = localStorage.getItem("usuario");
-let pagina = 1, totalPaginas = 0;
-let editandoId = null, movimentandoId = null, modoRegistro = false;
+    <script>
+      const API = "/api";
+      const $ = (id) => document.getElementById(id);
+      let token = localStorage.getItem("token");
+      let usuario = localStorage.getItem("usuario");
+      let pagina = 1,
+        totalPaginas = 0;
+      let editandoId = null,
+        movimentandoId = null,
+        modoRegistro = false;
 
-// ---------- Comunicação com a API ----------
-async function api(caminho, { method = "GET", body } = {}) {
-  const headers = {};
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (token) headers["Authorization"] = "Token " + token;
-  const res = await fetch(API + caminho, { method, headers, body: body !== undefined ? JSON.stringify(body) : undefined });
-  const dados = res.status === 204 ? null : await res.json().catch(() => null);
-  if (!res.ok) {
-    if (res.status === 401 && token) sair(false);   // token inválido/expirado
-    throw { status: res.status, detail: dados && dados.detail };
-  }
-  return dados;
-}
-function textoErro(e) {
-  const d = e && e.detail;
-  if (!d) return "Não foi possível completar a operação.";
-  if (typeof d === "string") return d;
-  return Object.entries(d).map(([campo, msg]) => campo + ": " + msg).join(" · ");
-}
-function mostrar(el, texto, tipo = "erro") {
-  el.replaceChildren();
-  if (!texto) return;
-  const d = document.createElement("div");
-  d.className = "msg " + tipo;
-  d.textContent = texto;
-  el.appendChild(d);
-}
-function td(texto, classe) {
-  const c = document.createElement("td");
-  c.textContent = texto;
-  if (classe) c.className = classe;
-  return c;
-}
-function botao(texto, classe, fn) {
-  const b = document.createElement("button");
-  b.textContent = texto; b.className = classe; b.onclick = fn;
-  return b;
-}
-const moeda = (v) => Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-
-// ---------- Sessão ----------
-function atualizarSessao() {
-  const logado = !!token;
-  $("usuario").textContent = logado ? "Olá, " + usuario : "Modo leitura (faça login para editar)";
-  $("btnEntrar").classList.toggle("oculto", logado);
-  $("btnSair").classList.toggle("oculto", !logado);
-  $("btnNovo").classList.toggle("oculto", !logado);
-  $("tabMov").classList.toggle("oculto", !logado);
-  if (!logado) abrirAba("prod");
-  carregarProdutos();
-}
-function sair(chamarApi = true) {
-  if (chamarApi && token) api("/logout/", { method: "POST" }).catch(() => {});
-  token = usuario = null;
-  localStorage.removeItem("token"); localStorage.removeItem("usuario");
-  atualizarSessao();
-}
-function modoAuth(registro) {
-  modoRegistro = registro;
-  $("authTitulo").textContent = registro ? "Criar conta" : "Entrar";
-  $("aEnviar").textContent = registro ? "Cadastrar" : "Entrar";
-  $("aTroca").textContent = registro ? "Já tenho conta" : "Criar conta";
-  $("aPass").autocomplete = registro ? "new-password" : "current-password";
-  mostrar($("erroAuth"), "");
-}
-$("btnEntrar").onclick = () => { modoAuth(false); $("dlgAuth").showModal(); };
-$("btnSair").onclick = () => sair();
-$("aTroca").onclick = () => modoAuth(!modoRegistro);
-$("aCancelar").onclick = () => $("dlgAuth").close();
-$("formAuth").onsubmit = async (ev) => {
-  ev.preventDefault();
-  try {
-    const r = await api(modoRegistro ? "/registro/" : "/login/", {
-      method: "POST", body: { username: $("aUser").value.trim(), password: $("aPass").value },
-    });
-    token = r.token; usuario = r.username;
-    localStorage.setItem("token", token); localStorage.setItem("usuario", usuario);
-    $("dlgAuth").close(); $("formAuth").reset();
-    atualizarSessao();
-  } catch (e) { mostrar($("erroAuth"), textoErro(e)); }
-};
-
-// ---------- Abas ----------
-function abrirAba(qual) {
-  $("viewProd").classList.toggle("oculto", qual !== "prod");
-  $("viewMov").classList.toggle("oculto", qual !== "mov");
-  $("tabProd").classList.toggle("on", qual === "prod");
-  $("tabMov").classList.toggle("on", qual === "mov");
-  if (qual === "mov") carregarMov();
-}
-$("tabProd").onclick = () => abrirAba("prod");
-$("tabMov").onclick = () => abrirAba("mov");
-
-// ---------- Produtos ----------
-function consulta() {
-  const p = new URLSearchParams();
-  const campos = { search: "fSearch", marca: "fMarca", preco_minimo: "fPrecoMin", preco_maximo: "fPrecoMax",
-                   estoque_minimo: "fEstMin", estoque_maximo: "fEstMax", ordering: "fOrdem" };
-  for (const [param, id] of Object.entries(campos)) { const v = $(id).value.trim(); if (v) p.set(param, v); }
-  p.set("page", pagina); p.set("page_size", $("fTamanho").value);
-  return p.toString();
-}
-async function carregarProdutos() {
-  try {
-    const r = await api("/produtos/?" + consulta());
-    mostrar($("aviso"), "");
-    totalPaginas = r.total_pages;
-    const corpo = $("tbProd"); corpo.replaceChildren();
-    if (!r.results.length) {
-      const tr = document.createElement("tr"); const c = td("Nenhum produto encontrado."); c.colSpan = 6; c.className = "mut";
-      tr.appendChild(c); corpo.appendChild(tr);
-    }
-    for (const p of r.results) {
-      const tr = document.createElement("tr");
-      tr.title = p.descricao || "";
-      tr.append(td(p.nome), td(p.marca), td(p.categoria_nome || "—"), td(moeda(p.preco), "num"),
-                td(p.estoque, "num" + (p.estoque <= 5 ? " baixo" : "")));
-      const acoes = document.createElement("td");
-      if (token) {
-        acoes.append(botao("Movimentar", "link", () => abrirMov(p)),
-                     botao("Editar", "link", () => abrirProd(p)),
-                     botao("Excluir", "link perigo", () => excluir(p)));
+      // ---------- Comunicação com a API ----------
+      async function api(caminho, { method = "GET", body } = {}) {
+        const headers = {};
+        if (body !== undefined) headers["Content-Type"] = "application/json";
+        if (token) headers["Authorization"] = "Token " + token;
+        const res = await fetch(API + caminho, {
+          method,
+          headers,
+          body: body !== undefined ? JSON.stringify(body) : undefined,
+        });
+        const dados =
+          res.status === 204 ? null : await res.json().catch(() => null);
+        if (!res.ok) {
+          if (res.status === 401 && token) sair(false); // token inválido/expirado
+          throw { status: res.status, detail: dados && dados.detail };
+        }
+        return dados;
       }
-      tr.appendChild(acoes); corpo.appendChild(tr);
-    }
-    $("infoPag").textContent = totalPaginas ? `Página ${r.page} de ${totalPaginas}` : "Sem resultados";
-    $("btnAnt").disabled = pagina <= 1;
-    $("btnProx").disabled = pagina >= totalPaginas;
-  } catch (e) { mostrar($("aviso"), textoErro(e)); }
-}
-$("btnFiltrar").onclick = () => { pagina = 1; carregarProdutos(); };
-$("btnLimpar").onclick = () => {
-  for (const id of ["fSearch","fMarca","fPrecoMin","fPrecoMax","fEstMin","fEstMax","fOrdem"]) $(id).value = "";
-  pagina = 1; carregarProdutos();
-};
-for (const id of ["fSearch","fMarca","fPrecoMin","fPrecoMax","fEstMin","fEstMax"])
-  $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") $("btnFiltrar").click(); });
-$("fOrdem").onchange = $("fTamanho").onchange = () => { pagina = 1; carregarProdutos(); };
-$("btnAnt").onclick = () => { pagina--; carregarProdutos(); };
-$("btnProx").onclick = () => { pagina++; carregarProdutos(); };
+      function textoErro(e) {
+        const d = e && e.detail;
+        if (!d) return "Não foi possível completar a operação.";
+        if (typeof d === "string") return d;
+        return Object.entries(d)
+          .map(([campo, msg]) => campo + ": " + msg)
+          .join(" · ");
+      }
+      function mostrar(el, texto, tipo = "erro") {
+        el.replaceChildren();
+        if (!texto) return;
+        const d = document.createElement("div");
+        d.className = "msg " + tipo;
+        d.textContent = texto;
+        el.appendChild(d);
+      }
+      function td(texto, classe) {
+        const c = document.createElement("td");
+        c.textContent = texto;
+        if (classe) c.className = classe;
+        return c;
+      }
+      function botao(texto, classe, fn) {
+        const b = document.createElement("button");
+        b.textContent = texto;
+        b.className = classe;
+        b.onclick = fn;
+        return b;
+      }
+      const moeda = (v) =>
+        Number(v).toLocaleString("pt-BR", {
+          style: "currency",
+          currency: "BRL",
+        });
 
-async function excluir(p) {
-  if (!confirm(`Excluir "${p.nome}"?`)) return;
-  try { await api(`/produtos/${p.id}/`, { method: "DELETE" }); mostrar($("aviso"), "Produto excluído.", "ok"); carregarProdutos(); }
-  catch (e) { mostrar($("aviso"), textoErro(e)); }
-}
+      // ---------- Sessão ----------
+      function atualizarSessao() {
+        const logado = !!token;
+        $("usuario").textContent = logado
+          ? "Olá, " + usuario
+          : "Modo leitura (faça login para editar)";
+        $("btnEntrar").classList.toggle("oculto", logado);
+        $("btnSair").classList.toggle("oculto", !logado);
+        $("btnNovo").classList.toggle("oculto", !logado);
+        $("tabMov").classList.toggle("oculto", !logado);
+        if (!logado) abrirAba("prod");
+        carregarProdutos();
+      }
+      function sair(chamarApi = true) {
+        if (chamarApi && token)
+          api("/logout/", { method: "POST" }).catch(() => {});
+        token = usuario = null;
+        localStorage.removeItem("token");
+        localStorage.removeItem("usuario");
+        atualizarSessao();
+      }
+      function modoAuth(registro) {
+        modoRegistro = registro;
+        $("authTitulo").textContent = registro ? "Criar conta" : "Entrar";
+        $("aEnviar").textContent = registro ? "Cadastrar" : "Entrar";
+        $("aTroca").textContent = registro ? "Já tenho conta" : "Criar conta";
+        $("aPass").autocomplete = registro
+          ? "new-password"
+          : "current-password";
+        mostrar($("erroAuth"), "");
+      }
+      $("btnEntrar").onclick = () => {
+        modoAuth(false);
+        $("dlgAuth").showModal();
+      };
+      $("btnSair").onclick = () => sair();
+      $("aTroca").onclick = () => modoAuth(!modoRegistro);
+      $("aCancelar").onclick = () => $("dlgAuth").close();
+      $("formAuth").onsubmit = async (ev) => {
+        ev.preventDefault();
+        try {
+          const r = await api(modoRegistro ? "/registro/" : "/login/", {
+            method: "POST",
+            body: {
+              username: $("aUser").value.trim(),
+              password: $("aPass").value,
+            },
+          });
+          token = r.token;
+          usuario = r.username;
+          localStorage.setItem("token", token);
+          localStorage.setItem("usuario", usuario);
+          $("dlgAuth").close();
+          $("formAuth").reset();
+          atualizarSessao();
+        } catch (e) {
+          mostrar($("erroAuth"), textoErro(e));
+        }
+      };
 
-// ---------- Formulário de produto ----------
-async function carregarCategorias(selecionada) {
-  const sel = $("pCategoria"); sel.replaceChildren(new Option("— sem categoria —", ""));
-  try {
-    const r = await api("/categorias/?page_size=100");
-    for (const c of r.results) sel.add(new Option(c.nome, c.id));
-  } catch (e) {}
-  sel.value = selecionada ?? "";
-}
-async function abrirProd(p) {
-  editandoId = p ? p.id : null;
-  $("prodTitulo").textContent = p ? "Editar produto" : "Novo produto";
-  mostrar($("erroProd"), "");
-  $("pNome").value = p ? p.nome : ""; $("pMarca").value = p ? p.marca : "";
-  $("pPreco").value = p ? p.preco : ""; $("pEstoque").value = p ? p.estoque : "";
-  $("pDescricao").value = p ? p.descricao : "";
-  await carregarCategorias(p ? p.categoria : null);
-  $("dlgProd").showModal();
-}
-$("btnNovo").onclick = () => abrirProd(null);
-$("pCancelar").onclick = () => $("dlgProd").close();
-$("btnNovaCat").onclick = async () => {
-  const nome = prompt("Nome da nova categoria:");
-  if (!nome) return;
-  try { const c = await api("/categorias/", { method: "POST", body: { nome } }); await carregarCategorias(c.id); }
-  catch (e) { mostrar($("erroProd"), textoErro(e)); }
-};
-$("formProd").onsubmit = async (ev) => {
-  ev.preventDefault();
-  const num = (v) => (v === "" ? undefined : Number(v));   // vazio => servidor responde "obrigatório"
-  const corpo = {
-    nome: $("pNome").value, marca: $("pMarca").value, preco: num($("pPreco").value),
-    estoque: num($("pEstoque").value), descricao: $("pDescricao").value,
-    categoria: $("pCategoria").value ? Number($("pCategoria").value) : null,
-  };
-  try {
-    await api(editandoId ? `/produtos/${editandoId}/` : "/produtos/", { method: editandoId ? "PUT" : "POST", body: corpo });
-    $("dlgProd").close();
-    mostrar($("aviso"), editandoId ? "Produto atualizado." : "Produto criado.", "ok");
-    carregarProdutos();
-  } catch (e) { mostrar($("erroProd"), textoErro(e)); }
-};
+      // ---------- Abas ----------
+      function abrirAba(qual) {
+        $("viewProd").classList.toggle("oculto", qual !== "prod");
+        $("viewMov").classList.toggle("oculto", qual !== "mov");
+        $("tabProd").classList.toggle("on", qual === "prod");
+        $("tabMov").classList.toggle("on", qual === "mov");
+        if (qual === "mov") carregarMov();
+      }
+      $("tabProd").onclick = () => abrirAba("prod");
+      $("tabMov").onclick = () => abrirAba("mov");
 
-// ---------- Movimentações ----------
-function abrirMov(p) {
-  movimentandoId = p.id;
-  $("movTitulo").textContent = `Movimentar: ${p.nome} (estoque ${p.estoque})`;
-  mostrar($("erroMov"), ""); $("mQtd").value = 1; $("mTipo").value = "ENTRADA";
-  $("dlgMov").showModal();
-}
-$("mCancelar").onclick = () => $("dlgMov").close();
-$("formMov").onsubmit = async (ev) => {
-  ev.preventDefault();
-  try {
-    await api("/movimentacoes/", { method: "POST", body: { produto: movimentandoId, tipo: $("mTipo").value, quantidade: Number($("mQtd").value) } });
-    $("dlgMov").close(); mostrar($("aviso"), "Movimentação registrada.", "ok"); carregarProdutos();
-  } catch (e) { mostrar($("erroMov"), textoErro(e)); }
-};
-async function carregarMov() {
-  try {
-    const r = await api("/movimentacoes/?page_size=50");
-    const corpo = $("tbMov"); corpo.replaceChildren();
-    for (const m of r.results) {
-      const tr = document.createElement("tr");
-      tr.append(td(new Date(m.criado_em).toLocaleString("pt-BR")), td(m.produto_nome),
-                td(m.tipo === "ENTRADA" ? "Entrada" : "Saída"), td(m.quantidade, "num"), td(m.usuario));
-      corpo.appendChild(tr);
-    }
-    if (!r.results.length) { const tr = document.createElement("tr"); const c = td("Nenhuma movimentação ainda."); c.colSpan = 5; c.className = "mut"; tr.appendChild(c); corpo.appendChild(tr); }
-  } catch (e) { mostrar($("aviso"), textoErro(e)); }
-}
+      // ---------- Produtos ----------
+      function consulta() {
+        const p = new URLSearchParams();
+        const campos = {
+          search: "fSearch",
+          marca: "fMarca",
+          preco_minimo: "fPrecoMin",
+          preco_maximo: "fPrecoMax",
+          estoque_minimo: "fEstMin",
+          estoque_maximo: "fEstMax",
+          ordering: "fOrdem",
+        };
+        for (const [param, id] of Object.entries(campos)) {
+          const v = $(id).value.trim();
+          if (v) p.set(param, v);
+        }
+        p.set("page", pagina);
+        p.set("page_size", $("fTamanho").value);
+        return p.toString();
+      }
+      async function carregarProdutos() {
+        try {
+          const r = await api("/produtos/?" + consulta());
+          mostrar($("aviso"), "");
+          totalPaginas = r.total_pages;
+          const corpo = $("tbProd");
+          corpo.replaceChildren();
+          if (!r.results.length) {
+            const tr = document.createElement("tr");
+            const c = td("Nenhum produto encontrado.");
+            c.colSpan = 6;
+            c.className = "mut";
+            tr.appendChild(c);
+            corpo.appendChild(tr);
+          }
+          for (const p of r.results) {
+            const tr = document.createElement("tr");
+            tr.title = p.descricao || "";
+            tr.append(
+              td(p.nome),
+              td(p.marca),
+              td(p.categoria_nome || "—"),
+              td(moeda(p.preco), "num"),
+              td(p.estoque, "num" + (p.estoque <= 5 ? " baixo" : "")),
+            );
+            const acoes = document.createElement("td");
+            if (token) {
+              acoes.append(
+                botao("Movimentar", "link", () => abrirMov(p)),
+                botao("Editar", "link", () => abrirProd(p)),
+                botao("Excluir", "link perigo", () => excluir(p)),
+              );
+            }
+            tr.appendChild(acoes);
+            corpo.appendChild(tr);
+          }
+          $("infoPag").textContent = totalPaginas
+            ? `Página ${r.page} de ${totalPaginas}`
+            : "Sem resultados";
+          $("btnAnt").disabled = pagina <= 1;
+          $("btnProx").disabled = pagina >= totalPaginas;
+        } catch (e) {
+          mostrar($("aviso"), textoErro(e));
+        }
+      }
+      $("btnFiltrar").onclick = () => {
+        pagina = 1;
+        carregarProdutos();
+      };
+      $("btnLimpar").onclick = () => {
+        for (const id of [
+          "fSearch",
+          "fMarca",
+          "fPrecoMin",
+          "fPrecoMax",
+          "fEstMin",
+          "fEstMax",
+          "fOrdem",
+        ])
+          $(id).value = "";
+        pagina = 1;
+        carregarProdutos();
+      };
+      for (const id of [
+        "fSearch",
+        "fMarca",
+        "fPrecoMin",
+        "fPrecoMax",
+        "fEstMin",
+        "fEstMax",
+      ])
+        $(id).addEventListener("keydown", (e) => {
+          if (e.key === "Enter") $("btnFiltrar").click();
+        });
+      $("fOrdem").onchange = $("fTamanho").onchange = () => {
+        pagina = 1;
+        carregarProdutos();
+      };
+      $("btnAnt").onclick = () => {
+        pagina--;
+        carregarProdutos();
+      };
+      $("btnProx").onclick = () => {
+        pagina++;
+        carregarProdutos();
+      };
 
-atualizarSessao();
-</script>
-</body>
+      async function excluir(p) {
+        if (!confirm(`Excluir "${p.nome}"?`)) return;
+        try {
+          await api(`/produtos/${p.id}/`, { method: "DELETE" });
+          mostrar($("aviso"), "Produto excluído.", "ok");
+          carregarProdutos();
+        } catch (e) {
+          mostrar($("aviso"), textoErro(e));
+        }
+      }
+
+      // ---------- Formulário de produto ----------
+      async function carregarCategorias(selecionada) {
+        const sel = $("pCategoria");
+        sel.replaceChildren(new Option("— sem categoria —", ""));
+        try {
+          const r = await api("/categorias/?page_size=100");
+          for (const c of r.results) sel.add(new Option(c.nome, c.id));
+        } catch (e) {}
+        sel.value = selecionada ?? "";
+      }
+      async function abrirProd(p) {
+        editandoId = p ? p.id : null;
+        $("prodTitulo").textContent = p ? "Editar produto" : "Novo produto";
+        mostrar($("erroProd"), "");
+        $("pNome").value = p ? p.nome : "";
+        $("pMarca").value = p ? p.marca : "";
+        $("pPreco").value = p ? p.preco : "";
+        $("pEstoque").value = p ? p.estoque : "";
+        $("pDescricao").value = p ? p.descricao : "";
+        await carregarCategorias(p ? p.categoria : null);
+        $("dlgProd").showModal();
+      }
+      $("btnNovo").onclick = () => abrirProd(null);
+      $("pCancelar").onclick = () => $("dlgProd").close();
+      $("btnNovaCat").onclick = async () => {
+        const nome = prompt("Nome da nova categoria:");
+        if (!nome) return;
+        try {
+          const c = await api("/categorias/", {
+            method: "POST",
+            body: { nome },
+          });
+          await carregarCategorias(c.id);
+        } catch (e) {
+          mostrar($("erroProd"), textoErro(e));
+        }
+      };
+      $("formProd").onsubmit = async (ev) => {
+        ev.preventDefault();
+        const num = (v) => (v === "" ? undefined : Number(v)); // vazio => servidor responde "obrigatório"
+        const corpo = {
+          nome: $("pNome").value,
+          marca: $("pMarca").value,
+          preco: num($("pPreco").value),
+          estoque: num($("pEstoque").value),
+          descricao: $("pDescricao").value,
+          categoria: $("pCategoria").value
+            ? Number($("pCategoria").value)
+            : null,
+        };
+        try {
+          await api(editandoId ? `/produtos/${editandoId}/` : "/produtos/", {
+            method: editandoId ? "PUT" : "POST",
+            body: corpo,
+          });
+          $("dlgProd").close();
+          mostrar(
+            $("aviso"),
+            editandoId ? "Produto atualizado." : "Produto criado.",
+            "ok",
+          );
+          carregarProdutos();
+        } catch (e) {
+          mostrar($("erroProd"), textoErro(e));
+        }
+      };
+
+      // ---------- Movimentações ----------
+      function abrirMov(p) {
+        movimentandoId = p.id;
+        $("movTitulo").textContent =
+          `Movimentar: ${p.nome} (estoque ${p.estoque})`;
+        mostrar($("erroMov"), "");
+        $("mQtd").value = 1;
+        $("mTipo").value = "ENTRADA";
+        $("dlgMov").showModal();
+      }
+      $("mCancelar").onclick = () => $("dlgMov").close();
+      $("formMov").onsubmit = async (ev) => {
+        ev.preventDefault();
+        try {
+          await api("/movimentacoes/", {
+            method: "POST",
+            body: {
+              produto: movimentandoId,
+              tipo: $("mTipo").value,
+              quantidade: Number($("mQtd").value),
+            },
+          });
+          $("dlgMov").close();
+          mostrar($("aviso"), "Movimentação registrada.", "ok");
+          carregarProdutos();
+        } catch (e) {
+          mostrar($("erroMov"), textoErro(e));
+        }
+      };
+      async function carregarMov() {
+        try {
+          const r = await api("/movimentacoes/?page_size=50");
+          const corpo = $("tbMov");
+          corpo.replaceChildren();
+          for (const m of r.results) {
+            const tr = document.createElement("tr");
+            tr.append(
+              td(new Date(m.criado_em).toLocaleString("pt-BR")),
+              td(m.produto_nome),
+              td(m.tipo === "ENTRADA" ? "Entrada" : "Saída"),
+              td(m.quantidade, "num"),
+              td(m.usuario),
+            );
+            corpo.appendChild(tr);
+          }
+          if (!r.results.length) {
+            const tr = document.createElement("tr");
+            const c = td("Nenhuma movimentação ainda.");
+            c.colSpan = 5;
+            c.className = "mut";
+            tr.appendChild(c);
+            corpo.appendChild(tr);
+          }
+        } catch (e) {
+          mostrar($("aviso"), textoErro(e));
+        }
+      }
+
+      atualizarSessao();
+    </script>
+  </body>
 </html>

@@ -95,5 +95,6 @@ Exemplo completo: `/api/produtos/?marca=Dell&preco_minimo=1000&search=notebook&o
 config/       settings, urls, wsgi
 loja/         models, serializers, views, filters, pagination, exceptions, tests, seed
 templates/    index.html (front-end)
+static/css/   estilos do front-end: base/, layout/, componentes/ e utilitarios.css
 render.yaml · build.sh · requirements.txt · .env.example
 ```
