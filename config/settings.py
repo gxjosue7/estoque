@@ -1,12 +1,16 @@
 import os
 from pathlib import Path
+from urllib.parse import parse_qs, unquote, urlparse
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# Os padrões servem só para rodar localmente; em produção defina as duas variáveis.
+NA_VERCEL = bool(os.environ.get("VERCEL"))
+
+# Os padrões servem só para rodar localmente; na Vercel defina SECRET_KEY e DATABASE_URL.
 SECRET_KEY = os.environ.get("SECRET_KEY", "chave-usada-somente-para-rodar-localmente")
-DEBUG = os.environ.get("DEBUG", "1") == "1"
-ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
+DEBUG = os.environ.get("DEBUG", "0" if NA_VERCEL else "1") == "1"
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", ".vercel.app"]
+CSRF_TRUSTED_ORIGINS = ["https://*.vercel.app"]
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -25,6 +29,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -58,6 +63,19 @@ DATABASES = {
     }
 }
 
+# Com DATABASE_URL (Postgres) usa ele; sem ela, segue no SQLite local.
+if os.environ.get("DATABASE_URL"):
+    _url = urlparse(os.environ["DATABASE_URL"])
+    DATABASES["default"] = {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": _url.path.lstrip("/"),
+        "USER": unquote(_url.username or ""),
+        "PASSWORD": unquote(_url.password or ""),
+        "HOST": _url.hostname,
+        "PORT": _url.port or 5432,
+        "OPTIONS": {"sslmode": parse_qs(_url.query).get("sslmode", ["require"])[0]},
+    }
+
 LANGUAGE_CODE = "pt-br"
 TIME_ZONE = "America/Sao_Paulo"
 USE_I18N = True
@@ -65,6 +83,8 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "frontend" / "dist" / "static"]
+# Serve os estáticos do admin e do Swagger direto dos pacotes, sem collectstatic.
+WHITENOISE_USE_FINDERS = True
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

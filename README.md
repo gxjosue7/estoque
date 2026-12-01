@@ -218,6 +218,22 @@ A paginação vale também para categorias e movimentações. Valores inválidos
 
 Exemplo completo: `/api/produtos/?marca=Dell&preco_minimo=1000&search=notebook&ordering=-preco&page=1&page_size=5`
 
+## Publicação na Vercel
+
+O `vercel.json` publica o front-end (`frontend/`) e a API Django como dois serviços do mesmo projeto. Na Vercel o SQLite não persiste, então a API usa Postgres quando existe a variável `DATABASE_URL`.
+
+1. Crie um banco Postgres (por exemplo, no Neon) e copie a URL de conexão.
+2. Com a URL, crie as tabelas e os dados de teste a partir do seu computador:
+
+```powershell
+$env:DATABASE_URL = "postgresql://usuario:senha@host/banco?sslmode=require"
+python manage.py migrate
+python manage.py seed
+```
+
+3. Na Vercel, importe o repositório e cadastre as variáveis `DATABASE_URL` e `SECRET_KEY` (uma chave aleatória longa).
+4. Faça o deploy. O front fica em `/`, a API em `/api/` e o Swagger em `/api/docs/`.
+
 ## Requisitos atendidos
 
 | Requisito | Onde está |
