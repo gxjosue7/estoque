@@ -28,6 +28,18 @@ python manage.py runserver
 - Admin: http://localhost:8000/admin/ (crie um admin com `python manage.py createsuperuser`)
 - Testes: `python manage.py test` (37 testes)
 
+### Front-end em React (em construção)
+
+Precisa do Node.js 22.12 ou mais novo. Em outro terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Abre em http://localhost:5173/.
+
 ## Contrato da API
 
 | Operação | Método | Endpoint | Sucesso | Erro |
@@ -94,7 +106,7 @@ Exemplo completo: `/api/produtos/?marca=Dell&preco_minimo=1000&search=notebook&o
 ```
 config/       settings, urls, wsgi
 loja/         models, serializers, views, filters, pagination, exceptions, tests, seed
-templates/    index.html (front-end)
-static/css/   estilos do front-end: base/, layout/, componentes/ e utilitarios.css
+templates/    index.html (front-end atual, enquanto o React não fica completo)
+frontend/     front-end em React: src/componentes/ e src/css/
 render.yaml · build.sh · requirements.txt · .env.example
 ```
