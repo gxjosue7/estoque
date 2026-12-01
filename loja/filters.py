@@ -1,12 +1,12 @@
 from django import forms
-from django.db.models import F, Q
+from django.db.models import F
 from django.db.models.functions import Lower
 from django_filters import rest_framework as filters
 from rest_framework.exceptions import ValidationError
+from rest_framework.filters import OrderingFilter
 
 from .models import Produto
 
-CAMPOS_ORDENACAO = ["nome", "preco", "marca", "estoque", "descricao"]
 CAMPOS_TEXTO = ["nome", "marca", "descricao"]
 
 
@@ -31,24 +31,17 @@ class ProdutoFilter(filters.FilterSet):
         fields = []
 
 
-def buscar_e_ordenar(produtos, parametros):
-    termo = parametros.get("search", "").strip()
-    if termo:
-        produtos = produtos.filter(
-            Q(nome__icontains=termo)
-            | Q(marca__icontains=termo)
-            | Q(descricao__icontains=termo)
-        )
+class OrdenacaoProdutos(OrderingFilter):
+    def filter_queryset(self, request, queryset, view):
+        pedido = request.query_params.get(self.ordering_param, "").strip()
+        if not pedido:
+            return queryset.order_by("id")
 
-    ordering = parametros.get("ordering", "").strip()
-    if not ordering:
-        return produtos.order_by("id")
+        campo = pedido.removeprefix("-")
+        if campo not in view.ordering_fields:
+            raise ValidationError({"ordering": "Campo de ordenação inválido."})
 
-    campo = ordering.removeprefix("-")
-    if campo not in CAMPOS_ORDENACAO:
-        raise ValidationError({"ordering": "Campo de ordenação inválido."})
-
-    expressao = Lower(campo) if campo in CAMPOS_TEXTO else F(campo)
-    if ordering.startswith("-"):
-        return produtos.order_by(expressao.desc(), "id")
-    return produtos.order_by(expressao.asc(), "id")
+        expressao = Lower(campo) if campo in CAMPOS_TEXTO else F(campo)
+        if pedido.startswith("-"):
+            return queryset.order_by(expressao.desc(), "id")
+        return queryset.order_by(expressao.asc(), "id")

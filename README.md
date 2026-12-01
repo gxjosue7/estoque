@@ -1,116 +1,331 @@
 # Controle de Estoque — Projeto Final de Desenvolvimento Web II
 
-API REST em **Django** e **Django REST Framework**, com front-end em **React** 
+API REST em **Django** e **Django REST Framework**, com front-end em **React** e banco de dados **SQLite**.
+
 Alunos: Matheus Bernardes e Josué Xavier
 
-## Modelos (3 tabelas)
+## Domínio
 
-| Modelo | Campos | Observação |
+Controle de estoque de uma loja de informática: cadastro de produtos e categorias, e registro das entradas e saídas de mercadoria, com identificação de quem fez cada movimentação.
+
+## Entidades (3 tabelas)
+
+| Modelo | Campos | Relacionamentos |
 |---|---|---|
-| `Categoria` | `nome` (único) | Agrupa produtos |
-| `Produto` | `nome`, `preco`, `marca`, `estoque`, `descricao`, `categoria` (FK, opcional) | 
-| `Movimentacao` | `produto` (FK), `tipo` (ENTRADA/SAIDA), `quantidade`, `usuario` (FK), `criado_em` | Atualiza o estoque; saída maior que o estoque é rejeitada |
+| `Categoria` | `nome` (único) | tem vários produtos |
+| `Produto` | `nome`, `preco`, `marca`, `estoque`, `descricao` | pertence a uma categoria (opcional) |
+| `Movimentacao` | `tipo` (`ENTRADA` ou `SAIDA`), `quantidade`, `criado_em` | pertence a um produto e a um usuário |
 
-Autenticação usa o `User` nativo do Django + `Token` do DRF (não conta como tabela do projeto).
+A autenticação usa o `User` do Django e o `Token` do Django REST Framework, que não contam como tabelas do projeto.
 
-## Executar localmente
+## Regras de negócio
+
+1. Uma **entrada** soma a quantidade ao estoque do produto.
+2. Uma **saída** subtrai do estoque e é **rejeitada** se for maior que o disponível.
+3. A atualização do estoque e o registro da movimentação acontecem na mesma transação.
+4. A API não permite editar nem excluir movimentações.
+5. Excluir um produto apaga as movimentações dele.
+6. Excluir uma categoria mantém os produtos, que ficam sem categoria.
+7. Não é possível cadastrar um nome de usuário já em uso, mesmo mudando maiúsculas e minúsculas.
+
+## Como executar
+
+Pré-requisitos: **Python 3.12** ou mais novo e **Node.js 22.12** ou mais novo. A instalação precisa de internet; depois disso o sistema roda sem ela.
+
+1. Na pasta do projeto, crie e ative o ambiente virtual:
 
 ```bash
-python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+python -m venv .venv
+.venv\Scripts\activate
+```
+
+No Linux ou macOS, ative com `source .venv/bin/activate`.
+
+2. Instale as dependências e gere o front-end:
+
+```bash
 pip install -r requirements.txt
-python manage.py migrate
-python manage.py seed          # cria usuário demo/demo123 e 60 produtos
 npm install --prefix frontend
 npm run build --prefix frontend
+```
+
+3. Prepare o banco e inicie o servidor:
+
+```bash
+python manage.py migrate
+python manage.py seed
 python manage.py runserver
 ```
 
-O React precisa do Node.js 22.12 ou mais novo.
+| Endereço | O que é |
+|---|---|
+| http://localhost:8000/ | Front-end |
+| http://localhost:8000/api/ | API |
+| http://localhost:8000/api/docs/ | Documentação interativa (Swagger) |
+| http://localhost:8000/api/redoc/ | Documentação em Redoc |
+| http://localhost:8000/admin/ | Administração do Django (crie um acesso com `python manage.py createsuperuser`) |
 
-- Front-end: http://localhost:8000/
-- API: http://localhost:8000/api/
-- Admin: http://localhost:8000/admin/ (crie um admin com `python manage.py createsuperuser`)
-- Testes: `python manage.py test` (39 testes)
+**Usuário de teste:** `demo` / `demo123`
 
-### Desenvolvendo o front-end
+Nas próximas vezes, basta ativar o ambiente virtual e rodar `python manage.py runserver`.
 
-Com o Django rodando, em outro terminal:
+## Banco de dados
+
+O banco é o SQLite: um único arquivo, `db.sqlite3`, criado na pasta do projeto pelo comando `migrate`. Não é preciso instalar um servidor de banco.
+
+- Os dados continuam salvos depois de desligar e religar o servidor.
+- O arquivo não vai para o Git. Em outro computador, rode `migrate` e `seed` para criar o banco.
+- O comando `seed` cria o usuário de teste e, se não houver produtos, cadastra 60.
+
+## Desenvolvimento
+
+Para alterar o front-end com atualização automática, rode em outro terminal, com o Django ligado:
 
 ```bash
-cd frontend
-npm run dev
+npm run dev --prefix frontend
 ```
 
-Abre em http://localhost:5173/ e atualiza a cada alteração. Em http://localhost:8000/ a tela só muda depois de um novo `npm run build`.
+Abra http://localhost:5173/. Em http://localhost:8000/ a tela só muda depois de um novo `npm run build`.
 
-## Contrato da API
+Para rodar os 42 testes automáticos:
 
-| Operação | Método | Endpoint | Sucesso | Erro |
+```bash
+python manage.py test
+```
+
+## API
+
+| Operação | Método | Endpoint | Sucesso | Erros |
 |---|---|---|---|---|
-| Listar | GET | `/api/produtos/` | 200 (paginado) | 400 |
-| Buscar por ID | GET | `/api/produtos/{id}/` | 200 | 404 |
-| Criar | POST | `/api/produtos/` | 201 | 400, 401 |
-| Atualizar (completo) | PUT | `/api/produtos/{id}/` | 200 | 400, 401, 404 |
-| Excluir | DELETE | `/api/produtos/{id}/` | 204 | 401, 404 |
-| Categorias | GET/POST/PUT/DELETE | `/api/categorias/` | idem | idem |
-| Movimentações | GET/POST | `/api/movimentacoes/` | 200 / 201 | 400, 401 |
-| Cadastro | POST | `/api/registro/` | 201 `{token, username}` | 400 |
-| Login | POST | `/api/login/` | 200 `{token, username}` | 400 |
-| Logout | POST | `/api/logout/` | 204 | 401 |
+| Listar produtos | GET | `/api/produtos/` | 200 | 400 |
+| Buscar produto | GET | `/api/produtos/{id}/` | 200 | 404 |
+| Criar produto | POST | `/api/produtos/` | 201 | 400, 401 |
+| Atualizar produto (completo) | PUT | `/api/produtos/{id}/` | 200 | 400, 401, 404 |
+| Excluir produto | DELETE | `/api/produtos/{id}/` | 204 | 401, 404 |
+| Listar categorias | GET | `/api/categorias/` | 200 | 400 |
+| Buscar categoria | GET | `/api/categorias/{id}/` | 200 | 404 |
+| Criar categoria | POST | `/api/categorias/` | 201 | 400, 401 |
+| Atualizar categoria | PUT | `/api/categorias/{id}/` | 200 | 400, 401, 404 |
+| Excluir categoria | DELETE | `/api/categorias/{id}/` | 204 | 401, 404 |
+| Listar movimentações | GET | `/api/movimentacoes/` | 200 | 400, 401 |
+| Buscar movimentação | GET | `/api/movimentacoes/{id}/` | 200 | 401, 404 |
+| Registrar movimentação | POST | `/api/movimentacoes/` | 201 | 400, 401 |
+| Cadastrar usuário | POST | `/api/registro/` | 201 | 400 |
+| Entrar | POST | `/api/login/` | 200 | 400 |
+| Sair | POST | `/api/logout/` | 204 | 401 |
 
-Leitura de produtos e categorias é pública; escrita e movimentações exigem o header `Authorization: Token <token>`.
-Todo erro segue o formato `{"detail": ...}` (string ou objeto por campo).
+O método `PATCH` não está disponível (405).
 
-### Validação (400)
-- `nome`: string obrigatória, 2–100 caracteres (com trim)
-- `preco`: número obrigatório, > 0, no máximo 2 casas decimais
-- `marca`: string obrigatória, 2–50 caracteres
-- `estoque`: inteiro obrigatório, ≥ 0
-- `descricao`: opcional (pode ser omitida, `null` ou `""`), até 500 caracteres
+### Autenticação
 
-### Filtros, busca, ordenação e paginação (`GET /api/produtos/`)
+A leitura de produtos e categorias é pública. A escrita e as movimentações exigem o token no cabeçalho:
+
+```
+Authorization: Token <token>
+```
+
+O cadastro e o login recebem usuário e senha:
+
+```json
+{ "username": "demo", "password": "demo123" }
+```
+
+E devolvem o token:
+
+```json
+{ "token": "<token>", "username": "demo" }
+```
+
+No Swagger, clique em **Authorize** e informe `Token <token>`.
+
+### Corpos das requisições
+
+Produto (`POST` e `PUT`):
+
+```json
+{
+  "nome": "Monitor Ultra",
+  "preco": 1200.5,
+  "marca": "Dell",
+  "estoque": 8,
+  "descricao": "Painel IPS",
+  "categoria": 1
+}
+```
+
+A resposta inclui também `id` e `categoria_nome`.
+
+Categoria:
+
+```json
+{ "nome": "Informática" }
+```
+
+Movimentação:
+
+```json
+{ "produto": 1, "tipo": "SAIDA", "quantidade": 3 }
+```
+
+A resposta inclui também `id`, `produto_nome`, `usuario` e `criado_em`.
+
+### Validação
+
+| Campo | Regra |
+|---|---|
+| `nome` do produto | texto obrigatório, de 2 a 100 caracteres, sem espaços nas pontas |
+| `preco` | número obrigatório, maior que zero, até 2 casas decimais |
+| `marca` | texto obrigatório, de 2 a 50 caracteres |
+| `estoque` | inteiro obrigatório, zero ou maior |
+| `descricao` | opcional (pode ser omitida, `null` ou `""`), até 500 caracteres |
+| `categoria` | opcional, id de uma categoria existente |
+| `nome` da categoria | obrigatório, único, até 60 caracteres |
+| `quantidade` | inteiro obrigatório, maior que zero |
+| `username` | de 3 a 150 caracteres, único |
+| `password` | de 6 a 128 caracteres |
+
+### Erros
+
+Os erros vêm no campo `detail`, como texto ou com uma mensagem por campo:
+
+```json
+{ "detail": "Produto não encontrado." }
+```
+
+```json
+{ "detail": { "quantidade": "Estoque insuficiente (disponível: 8)." } }
+```
+
+### Filtros, busca, ordenação e paginação
+
+Em `GET /api/produtos/`:
 
 | Parâmetro | Exemplo | Efeito |
 |---|---|---|
 | `marca` | `?marca=dell` | igualdade exata, sem diferenciar maiúsculas |
-| `preco_minimo` / `preco_maximo` | `?preco_minimo=100&preco_maximo=1000` | faixa de preço |
-| `estoque_minimo` / `estoque_maximo` | `?estoque_maximo=5` | faixa de estoque |
-| `categoria` | `?categoria=2` | por id da categoria |
-| `search` | `?search=oled` | parcial, em `nome`, `marca` ou `descricao` (estoque não participa) |
-| `ordering` | `?ordering=-preco` | `nome`, `preco`, `marca`, `estoque`, `descricao`; prefixo `-` = decrescente |
-| `page` / `page_size` | `?page=2&page_size=20` | padrão 1 e 10; máximo 100 |
+| `categoria` | `?categoria=2` | pelo id da categoria |
+| `preco_minimo`, `preco_maximo` | `?preco_minimo=100&preco_maximo=1000` | faixa de preço |
+| `estoque_minimo`, `estoque_maximo` | `?estoque_maximo=5` | faixa de estoque |
+| `search` | `?search=monitor ips` | busca parcial em `nome`, `marca` e `descricao`; cada palavra precisa aparecer em um desses campos |
+| `ordering` | `?ordering=-preco` | `nome`, `preco`, `marca`, `estoque` ou `descricao`; com `-`, decrescente |
+| `page`, `page_size` | `?page=2&page_size=20` | padrão 1 e 10; máximo 100 |
 
-Valores inválidos devolvem `400`. Ordem de aplicação: **filtro → busca → ordenação → paginação**. Resposta:
+A paginação vale também para categorias e movimentações. Valores inválidos devolvem 400. A ordem de aplicação é **filtro → busca → ordenação → paginação**. Formato da resposta:
 
 ```json
-{ "page": 1, "page_size": 10, "total_pages": 6, "results": [ ... ] }
+{ "page": 1, "page_size": 10, "total_pages": 6, "results": [] }
 ```
 
 Exemplo completo: `/api/produtos/?marca=Dell&preco_minimo=1000&search=notebook&ordering=-preco&page=1&page_size=5`
 
-## Checklist dos requisitos
+## Requisitos atendidos
 
-| Requisito (desweb2) | Onde está |
+| Requisito | Onde está |
 |---|---|
-| GET coleção / GET por ID / 404 | `ProdutoViewSet`, `loja/exceptions.py` |
-| POST 201 / PUT 200 / DELETE 204 | `ProdutoViewSet` |
-| Validação com 400 + `detail` por campo | `loja/serializers/`, `loja/exceptions.py` |
-| Filtros (django-filter), busca e ordenação | `loja/filters.py` |
-| Persistência | Banco de dados (SQLite local, PostgreSQL em produção) |
-| Paginação `page/page_size/total_pages/results` | `loja/pagination.py` |
-| Campos `marca`, `estoque`, `descricao` (aulas 14–16) | `Produto` |
-| Autenticação | Token (`/api/registro/`, `/api/login/`, `/api/logout/`) |
-| Publicação | `render.yaml`, `build.sh`, `gunicorn`, `whitenoise` |
-| Front-end | `frontend/` (React) |
-| Testes | `loja/tests.py` |
+| API REST e CRUD | `loja/views/`, `loja/urls.py` |
+| Persistência | `loja/models.py`, `loja/migrations/`, SQLite |
+| Validação | `loja/serializers/`, `loja/exceptions.py` |
+| Regra de negócio | `loja/serializers/movimentacao.py` |
+| Filtro, busca e ordenação | `loja/filters.py`, `loja/views/produto.py` |
+| Paginação | `loja/pagination.py` |
+| Front-end | `frontend/` |
+| 3 ou mais models | `Categoria`, `Produto`, `Movimentacao` |
+| Autenticação | `loja/views/autenticacao.py` |
+| Documentação da API | `/api/docs/` |
 
 ## Estrutura
 
 ```
-config/       settings, urls, wsgi
-loja/         models, filters, pagination, exceptions, tests, seed
-  serializers/  conversão e validação, um arquivo por assunto
-  views/        endpoints, um arquivo por assunto
-frontend/     front-end em React: src/componentes/ e src/css/
-render.yaml · build.sh · requirements.txt · .env.example
+estoque/
+├── config/                          configuração do projeto Django
+│   ├── __init__.py
+│   ├── settings.py                  configurações gerais e banco
+│   ├── urls.py                      rotas principais e documentação
+│   └── wsgi.py                      ponto de entrada do servidor
+├── loja/                            aplicação com a API
+│   ├── management/
+│   │   ├── __init__.py
+│   │   └── commands/
+│   │       ├── __init__.py
+│   │       └── seed.py              cria o usuário de teste e os produtos
+│   ├── migrations/
+│   │   ├── __init__.py
+│   │   └── 0001_initial.py          criação das tabelas
+│   ├── serializers/                 conversão e validação dos dados
+│   │   ├── __init__.py
+│   │   ├── campos.py                tipos de campo com validação rígida
+│   │   ├── categoria.py
+│   │   ├── movimentacao.py          regra de negócio do estoque
+│   │   ├── produto.py
+│   │   └── usuario.py               cadastro e token
+│   ├── tests/                       testes automáticos
+│   │   ├── __init__.py
+│   │   ├── base.py
+│   │   ├── test_autenticacao.py
+│   │   ├── test_categorias.py
+│   │   ├── test_documentacao.py
+│   │   ├── test_listagem.py
+│   │   ├── test_movimentacoes.py
+│   │   ├── test_produtos.py
+│   │   └── test_validacao.py
+│   ├── views/                       endpoints
+│   │   ├── __init__.py
+│   │   ├── autenticacao.py          cadastro, login e logout
+│   │   ├── base.py                  CRUD sem PATCH
+│   │   ├── categoria.py
+│   │   ├── movimentacao.py
+│   │   └── produto.py
+│   ├── __init__.py
+│   ├── admin.py                     tabelas no painel administrativo
+│   ├── exceptions.py                formato dos erros
+│   ├── filters.py                   filtros e ordenação
+│   ├── models.py                    tabelas
+│   ├── pagination.py                paginação
+│   └── urls.py                      rotas da API
+├── frontend/                        interface em React
+│   ├── src/
+│   │   ├── componentes/
+│   │   │   ├── movimentacoes/
+│   │   │   │   ├── ModalMovimentacao.jsx
+│   │   │   │   ├── Movimentacoes.jsx
+│   │   │   │   └── TabelaMovimentacoes.jsx
+│   │   │   ├── produtos/
+│   │   │   │   ├── FiltrosProdutos.jsx
+│   │   │   │   ├── ModalProduto.jsx
+│   │   │   │   ├── Produtos.jsx
+│   │   │   │   └── TabelaProdutos.jsx
+│   │   │   ├── sessao/
+│   │   │   │   └── ModalLogin.jsx
+│   │   │   ├── Cabecalho.jsx
+│   │   │   ├── Mensagem.jsx         aviso de sucesso ou erro
+│   │   │   ├── ModalFormulario.jsx  base das janelas
+│   │   │   └── Paginacao.jsx
+│   │   ├── css/
+│   │   │   ├── base/
+│   │   │   │   ├── base.css
+│   │   │   │   └── variaveis.css    cores e temas
+│   │   │   ├── componentes/
+│   │   │   │   ├── abas.css
+│   │   │   │   ├── botoes.css
+│   │   │   │   ├── formularios.css
+│   │   │   │   ├── mensagens.css
+│   │   │   │   ├── modal.css
+│   │   │   │   └── tabela.css
+│   │   │   ├── layout/
+│   │   │   │   └── layout.css
+│   │   │   └── utilitarios.css
+│   │   ├── App.jsx                  monta a tela
+│   │   ├── api.js                   comunicação com a API
+│   │   ├── main.jsx                 início do React
+│   │   └── sessao.js                token do usuário
+│   ├── index.html
+│   ├── package-lock.json
+│   ├── package.json                 dependências do front-end
+│   └── vite.config.js
+├── .gitignore
+├── README.md
+├── manage.py                        comandos do Django
+└── requirements.txt                 dependências do back-end
 ```
+
+Criados na instalação e fora do Git: `.venv/`, `db.sqlite3`, `frontend/node_modules/` e `frontend/dist/`.
