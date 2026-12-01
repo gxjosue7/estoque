@@ -19,3 +19,16 @@ label {
 .filtros .grid {
   margin-bottom: 12px;
 }
+
+.campo-categoria {
+  align-items: flex-end;
+  flex-wrap: nowrap;
+}
+
+.campo-categoria label {
+  flex: 1;
+}
+
+.campo-categoria button {
+  margin-bottom: 10px;
+}

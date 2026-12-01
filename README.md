@@ -28,7 +28,7 @@ python manage.py runserver
 - Admin: http://localhost:8000/admin/ (crie um admin com `python manage.py createsuperuser`)
 - Testes: `python manage.py test` (37 testes)
 
-### Front-end em React (em construção)
+### Front-end em React
 
 Precisa do Node.js 22.12 ou mais novo e do Django rodando (`python manage.py runserver`), porque o React busca os dados na API. Em outro terminal:
 

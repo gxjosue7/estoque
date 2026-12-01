@@ -5,3 +5,7 @@
 .mut {
   color: var(--mut);
 }
+
+.direita {
+  margin-left: auto;
+}

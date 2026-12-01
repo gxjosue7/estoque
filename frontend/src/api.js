@@ -1,3 +1,5 @@
+import { apagarSessao, lerToken } from "./sessao.js";
+
 function textoErro(detalhe) {
   if (!detalhe) return "Não foi possível completar a operação.";
   if (typeof detalhe === "string") return detalhe;
@@ -6,9 +8,23 @@ function textoErro(detalhe) {
     .join(" · ");
 }
 
-export async function api(caminho) {
-  const resposta = await fetch(`/api${caminho}`).catch(() => null);
+export async function api(caminho, { metodo = "GET", corpo } = {}) {
+  const token = lerToken();
+  const headers = {};
+  if (corpo) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = `Token ${token}`;
+
+  const resposta = await fetch(`/api${caminho}`, {
+    method: metodo,
+    headers,
+    body: corpo && JSON.stringify(corpo),
+  }).catch(() => null);
   const dados = await resposta?.json().catch(() => null);
+
+  if (resposta?.status === 401 && token) {
+    apagarSessao();
+    window.location.reload();
+  }
   if (!resposta?.ok) throw new Error(textoErro(dados?.detail));
   return dados;
 }

@@ -5,7 +5,13 @@ function moeda(valor) {
   });
 }
 
-export default function TabelaProdutos({ produtos }) {
+export default function TabelaProdutos({
+  produtos,
+  logado,
+  onMovimentar,
+  onEditar,
+  onExcluir,
+}) {
   return (
     <div className="tabela">
       <table>
@@ -16,12 +22,13 @@ export default function TabelaProdutos({ produtos }) {
             <th>Categoria</th>
             <th className="num">Preço</th>
             <th className="num">Estoque</th>
+            {logado && <th>Ações</th>}
           </tr>
         </thead>
         <tbody>
           {produtos.length === 0 && (
             <tr>
-              <td colSpan="5" className="mut">
+              <td colSpan={logado ? 6 : 5} className="mut">
                 Nenhum produto encontrado.
               </td>
             </tr>
@@ -35,6 +42,22 @@ export default function TabelaProdutos({ produtos }) {
               <td className={produto.estoque <= 5 ? "num baixo" : "num"}>
                 {produto.estoque}
               </td>
+              {logado && (
+                <td>
+                  <button className="link" onClick={() => onMovimentar(produto)}>
+                    Movimentar
+                  </button>
+                  <button className="link" onClick={() => onEditar(produto)}>
+                    Editar
+                  </button>
+                  <button
+                    className="link perigo"
+                    onClick={() => onExcluir(produto)}
+                  >
+                    Excluir
+                  </button>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
