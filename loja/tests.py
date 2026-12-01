@@ -188,6 +188,17 @@ class ListagemTests(BaseAPI):
             self.assertEqual(r.status_code, 400, qs)
             self.assertIn(campo, r.data["detail"])
 
+    def test_filtro_categoria(self):
+        redes = Categoria.objects.create(nome="Redes")
+        self.criar(nome="Roteador", categoria=redes)
+        self.assertEqual(self.nomes(f"categoria={redes.id}"), ["Roteador"])
+        self.assertIn("categoria", self.get("categoria=abc").data["detail"])
+
+    def test_filtro_estoque_decimal_400(self):
+        r = self.get("estoque_minimo=1.5")
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("estoque_minimo", r.data["detail"])
+
     def test_busca_nome_marca_descricao(self):
         self.assertEqual(self.nomes("search=MOUSE"), ["Mouse USB"])
         self.assertEqual(self.nomes("search=logi"), ["Mouse USB"])
@@ -202,9 +213,9 @@ class ListagemTests(BaseAPI):
         self.assertEqual(self.nomes("ordering=nome"), ["Monitor 4K", "Mouse USB", "Notebook Pro", "Teclado"])
         self.assertEqual(self.nomes("ordering=-preco"), ["Notebook Pro", "Monitor 4K", "Teclado", "Mouse USB"])
         self.assertEqual(self.nomes("ordering=estoque"), ["Mouse USB", "Monitor 4K", "Notebook Pro", "Teclado"])
-        self.assertEqual(self.nomes("ordering=marca")[0], "Notebook Pro")  # Dell (empate com dell -> id)
-        self.assertEqual(self.nomes("ordering=-descricao")[0], "Notebook Pro")  # "Tela OLED" é a maior
-        self.assertEqual(self.nomes("ordering=descricao")[0], "Teclado")  # descrição vazia primeiro
+        self.assertEqual(self.nomes("ordering=marca")[0], "Notebook Pro")
+        self.assertEqual(self.nomes("ordering=-descricao")[0], "Notebook Pro")
+        self.assertEqual(self.nomes("ordering=descricao")[0], "Teclado")
 
     def test_ordenacao_invalida(self):
         r = self.get("ordering=cor")

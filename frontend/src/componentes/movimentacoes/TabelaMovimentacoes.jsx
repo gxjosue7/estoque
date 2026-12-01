@@ -4,11 +4,11 @@ export default function TabelaMovimentacoes({ movimentacoes }) {
       <table>
         <thead>
           <tr>
-            <th>Data</th>
-            <th>Produto</th>
-            <th>Tipo</th>
-            <th className="num">Qtd.</th>
-            <th>Usuário</th>
+            <th scope="col">Data</th>
+            <th scope="col">Produto</th>
+            <th scope="col">Tipo</th>
+            <th scope="col" className="num">Qtd.</th>
+            <th scope="col">Usuário</th>
           </tr>
         </thead>
         <tbody>

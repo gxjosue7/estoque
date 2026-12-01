@@ -1,6 +1,6 @@
 # Controle de Estoque — Projeto Final de Desenvolvimento Web II
 
-API REST + front-end simples em **Django** e **Django REST Framework** 
+API REST em **Django** e **Django REST Framework**, com front-end em **React** 
 Alunos: Matheus Bernardes e Josué Xavier
 
 ## Modelos (3 tabelas)
@@ -20,25 +20,28 @@ python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\a
 pip install -r requirements.txt
 python manage.py migrate
 python manage.py seed          # cria usuário demo/demo123 e 60 produtos
+npm install --prefix frontend
+npm run build --prefix frontend
 python manage.py runserver
 ```
+
+O React precisa do Node.js 22.12 ou mais novo.
 
 - Front-end: http://localhost:8000/
 - API: http://localhost:8000/api/
 - Admin: http://localhost:8000/admin/ (crie um admin com `python manage.py createsuperuser`)
-- Testes: `python manage.py test` (37 testes)
+- Testes: `python manage.py test` (39 testes)
 
-### Front-end em React
+### Desenvolvendo o front-end
 
-Precisa do Node.js 22.12 ou mais novo e do Django rodando (`python manage.py runserver`), porque o React busca os dados na API. Em outro terminal:
+Com o Django rodando, em outro terminal:
 
 ```bash
 cd frontend
-npm install
 npm run dev
 ```
 
-Abre em http://localhost:5173/.
+Abre em http://localhost:5173/ e atualiza a cada alteração. Em http://localhost:8000/ a tela só muda depois de um novo `npm run build`.
 
 ## Contrato da API
 
@@ -91,22 +94,23 @@ Exemplo completo: `/api/produtos/?marca=Dell&preco_minimo=1000&search=notebook&o
 |---|---|
 | GET coleção / GET por ID / 404 | `ProdutoViewSet`, `loja/exceptions.py` |
 | POST 201 / PUT 200 / DELETE 204 | `ProdutoViewSet` |
-| Validação com 400 + `detail` por campo | `loja/serializers.py`, `loja/exceptions.py` |
-| Filtros, busca e ordenação | `loja/filters.py` |
+| Validação com 400 + `detail` por campo | `loja/serializers/`, `loja/exceptions.py` |
+| Filtros (django-filter), busca e ordenação | `loja/filters.py` |
 | Persistência | Banco de dados (SQLite local, PostgreSQL em produção) |
 | Paginação `page/page_size/total_pages/results` | `loja/pagination.py` |
 | Campos `marca`, `estoque`, `descricao` (aulas 14–16) | `Produto` |
 | Autenticação | Token (`/api/registro/`, `/api/login/`, `/api/logout/`) |
 | Publicação | `render.yaml`, `build.sh`, `gunicorn`, `whitenoise` |
-| Front-end | `templates/index.html` |
+| Front-end | `frontend/` (React) |
 | Testes | `loja/tests.py` |
 
 ## Estrutura
 
 ```
 config/       settings, urls, wsgi
-loja/         models, serializers, views, filters, pagination, exceptions, tests, seed
-templates/    index.html (front-end atual, enquanto o React não fica completo)
+loja/         models, filters, pagination, exceptions, tests, seed
+  serializers/  conversão e validação, um arquivo por assunto
+  views/        endpoints, um arquivo por assunto
 frontend/     front-end em React: src/componentes/ e src/css/
 render.yaml · build.sh · requirements.txt · .env.example
 ```

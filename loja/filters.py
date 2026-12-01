@@ -1,82 +1,54 @@
-"""Filtros, busca e ordenação da listagem de produtos (ordem: filtro -> busca -> ordenação)."""
-import re
-from decimal import Decimal, InvalidOperation
-
-from django.db.models import Q
+from django import forms
+from django.db.models import F, Q
 from django.db.models.functions import Lower
+from django_filters import rest_framework as filters
 from rest_framework.exceptions import ValidationError
 
+from .models import Produto
+
 CAMPOS_ORDENACAO = ["nome", "preco", "marca", "estoque", "descricao"]
-CAMPOS_TEXTO = {"nome", "marca", "descricao"}
+CAMPOS_TEXTO = ["nome", "marca", "descricao"]
 
 
-def _decimal(valor, campo, erros):
-    try:
-        numero = Decimal(valor)
-        if not numero.is_finite():
-            raise InvalidOperation
-        return numero
-    except InvalidOperation:
-        erros[campo] = "O valor deve ser numérico."
+class FiltroInteiro(filters.NumberFilter):
+    field_class = forms.IntegerField
 
 
-def _inteiro(valor, campo, erros):
-    if not re.fullmatch(r"\d+", valor):
-        erros[campo] = "O valor deve ser um número inteiro não negativo."
-        return None
-    return int(valor)
+class ProdutoFilter(filters.FilterSet):
+    marca = filters.CharFilter(lookup_expr="iexact")
+    categoria = FiltroInteiro(field_name="categoria_id", min_value=0)
+    preco_minimo = filters.NumberFilter(field_name="preco", lookup_expr="gte")
+    preco_maximo = filters.NumberFilter(field_name="preco", lookup_expr="lte")
+    estoque_minimo = FiltroInteiro(
+        field_name="estoque", lookup_expr="gte", min_value=0
+    )
+    estoque_maximo = FiltroInteiro(
+        field_name="estoque", lookup_expr="lte", min_value=0
+    )
+
+    class Meta:
+        model = Produto
+        fields = []
 
 
-def aplicar_filtros(qs, params):
-    erros = {}
-
-    # --- Filtros ---
-    marca = params.get("marca", "").strip()
-    if marca:
-        qs = qs.filter(marca__iexact=marca)  # exato, sem diferenciar maiúsculas
-
-    categoria = params.get("categoria", "")
-    if categoria:
-        valor = _inteiro(categoria, "categoria", erros)
-        if valor is not None:
-            qs = qs.filter(categoria_id=valor)
-
-    for campo, lookup in (("preco_minimo", "preco__gte"), ("preco_maximo", "preco__lte")):
-        bruto = params.get(campo, "")
-        if bruto != "":
-            valor = _decimal(bruto, campo, erros)
-            if valor is not None:
-                qs = qs.filter(**{lookup: valor})
-
-    for campo, lookup in (("estoque_minimo", "estoque__gte"), ("estoque_maximo", "estoque__lte")):
-        bruto = params.get(campo, "")
-        if bruto != "":
-            valor = _inteiro(bruto, campo, erros)
-            if valor is not None:
-                qs = qs.filter(**{lookup: valor})
-
-    # --- Busca (nome, marca ou descrição; estoque NÃO participa) ---
-    termo = params.get("search", "").strip()
+def buscar_e_ordenar(produtos, parametros):
+    termo = parametros.get("search", "").strip()
     if termo:
-        qs = qs.filter(
-            Q(nome__icontains=termo) | Q(marca__icontains=termo) | Q(descricao__icontains=termo)
+        produtos = produtos.filter(
+            Q(nome__icontains=termo)
+            | Q(marca__icontains=termo)
+            | Q(descricao__icontains=termo)
         )
 
-    # --- Ordenação: nome, preco, marca, estoque, descricao (prefixo "-" = decrescente) ---
-    ordem = ["id"]
-    ordering = params.get("ordering", "").strip()
-    if ordering:
-        decrescente = ordering.startswith("-")
-        campo = ordering[1:] if decrescente else ordering
-        if campo not in CAMPOS_ORDENACAO:
-            erros["ordering"] = "Campo de ordenação inválido."
-        else:
-            expr = Lower(campo) if campo in CAMPOS_TEXTO else campo
-            if isinstance(expr, str):
-                ordem = [("-" + expr) if decrescente else expr, "id"]
-            else:
-                ordem = [expr.desc() if decrescente else expr.asc(), "id"]
+    ordering = parametros.get("ordering", "").strip()
+    if not ordering:
+        return produtos.order_by("id")
 
-    if erros:
-        raise ValidationError(erros)
-    return qs.order_by(*ordem)
+    campo = ordering.removeprefix("-")
+    if campo not in CAMPOS_ORDENACAO:
+        raise ValidationError({"ordering": "Campo de ordenação inválido."})
+
+    expressao = Lower(campo) if campo in CAMPOS_TEXTO else F(campo)
+    if ordering.startswith("-"):
+        return produtos.order_by(expressao.desc(), "id")
+    return produtos.order_by(expressao.asc(), "id")

@@ -36,6 +36,7 @@ export default function App() {
         <nav className="tabs row">
           <button
             className={aba === "produtos" ? "on" : ""}
+            aria-current={aba === "produtos" ? "page" : undefined}
             onClick={() => setAba("produtos")}
           >
             Produtos
@@ -43,6 +44,7 @@ export default function App() {
           {usuario && (
             <button
               className={aba === "movimentacoes" ? "on" : ""}
+              aria-current={aba === "movimentacoes" ? "page" : undefined}
               onClick={() => setAba("movimentacoes")}
             >
               Movimentações

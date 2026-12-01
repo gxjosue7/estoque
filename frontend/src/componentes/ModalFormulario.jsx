@@ -30,7 +30,7 @@ export default function ModalFormulario({
   }
 
   return (
-    <dialog ref={janela} onClose={onFechar}>
+    <dialog ref={janela} onClose={onFechar} aria-label={titulo}>
       <form onSubmit={enviar}>
         <h3>{titulo}</h3>
         <Mensagem texto={erro} />

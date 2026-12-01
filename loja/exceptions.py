@@ -1,4 +1,3 @@
-"""Padroniza os erros no formato do contrato do curso: {"detail": ...}."""
 from rest_framework.views import exception_handler
 
 NAO_ENCONTRADO = {
