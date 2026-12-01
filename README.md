@@ -30,7 +30,7 @@ python manage.py runserver
 
 ### Front-end em React (em construção)
 
-Precisa do Node.js 22.12 ou mais novo. Em outro terminal:
+Precisa do Node.js 22.12 ou mais novo e do Django rodando (`python manage.py runserver`), porque o React busca os dados na API. Em outro terminal:
 
 ```bash
 cd frontend

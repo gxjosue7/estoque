@@ -28,6 +28,11 @@ main {
   margin-bottom: 16px;
 }
 
+.card h2 {
+  margin-top: 0;
+  font-size: 18px;
+}
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
