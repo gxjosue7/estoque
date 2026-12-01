@@ -89,7 +89,7 @@ export default function Produtos({
       if (!produtos.length) {
         throw new Error("Nenhum produto para exportar com esses filtros.");
       }
-      baixarRelatorio(produtos);
+      await baixarRelatorio(produtos);
       setAviso(`Relatório gerado com ${produtos.length} produto(s).`);
     } catch (falha) {
       setErro(falha.message);

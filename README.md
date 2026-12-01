@@ -260,7 +260,7 @@ python manage.py test
 
 | Aba | Sem login | Com login |
 |---|---|---|
-| Produtos | listar, filtrar (inclusive por categoria), buscar, ordenar, paginar e exportar para Excel (CSV) o resultado filtrado | tudo isso, mais criar, editar, excluir e movimentar |
+| Produtos | listar, filtrar (inclusive por categoria), buscar, ordenar, paginar e exportar o resultado filtrado para o Excel | tudo isso, mais criar, editar, excluir e movimentar |
 | Categorias | listar e paginar | criar, editar e excluir |
 | Movimentações | não aparece | consultar as 50 mais recentes |
 
@@ -279,14 +279,15 @@ As linhas das tabelas são animadas na rolagem em telas largas, nos navegadores 
 ### Relatório para o Excel
 
 1. Na aba **Produtos**, escolha os filtros e clique em **Filtrar**.
-2. Clique em **Exportar para Excel** para baixar o arquivo `estoque-AAAA-MM-DD.csv`.
+2. Clique em **Exportar para Excel** para baixar o arquivo `estoque-AAAA-MM-DD.xlsx`.
 
 | Item | No relatório |
 |---|---|
 | Produtos | todos os do filtro aplicado, de todas as páginas, na ordem escolhida |
 | Colunas | código, nome, marca, categoria, preço, estoque e descrição |
-| Formato | CSV em UTF-8, separado por `;` e com vírgula decimal (Excel em português) |
-| Segurança | texto que começa com `=`, `+`, `-` ou `@` recebe um apóstrofo, para não virar fórmula |
+| Formato | planilha `.xlsx` com tabela, filtros por coluna, cabeçalho fixo e preço em reais |
+| Destaque | estoque de 5 ou menos aparece em vermelho |
+| Segurança | os textos são gravados como texto e não viram fórmula |
 | Acesso | funciona sem login |
 
 ## Publicação na Vercel
@@ -404,7 +405,7 @@ frontend/                            interface em React
 │   ├── App.jsx                  monta a tela
 │   ├── api.js                   comunicação com a API
 │   ├── main.jsx                 início do React
-│   ├── relatorio.js             exportação para o Excel (CSV)
+│   ├── relatorio.js             planilha para o Excel (biblioteca ExcelJS)
 │   └── sessao.js                token do usuário
 ├── index.html
 ├── package-lock.json
