@@ -1,23 +1,69 @@
 input,
 select,
 textarea {
+  min-height: 40px;
   background: var(--bg);
   border: 1px solid var(--bd);
-  border-radius: 6px;
-  padding: 7px 9px;
+  border-radius: 8px;
+  padding: 8px 11px;
   width: 100%;
+  transition: border-color 150ms ease-out;
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  border-color: var(--mut);
+}
+
+textarea {
+  resize: vertical;
 }
 
 label {
   display: block;
   font-size: 13px;
+  font-weight: 500;
   color: var(--mut);
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
-.filtros,
+label input,
+label select,
+label textarea {
+  display: block;
+  margin-top: 5px;
+  font-size: 15px;
+  font-weight: 400;
+  color: var(--txt);
+}
+
+.filtros {
+  margin-bottom: 8px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--bd);
+}
+
 .filtros .grid {
   margin-bottom: 12px;
+}
+
+.filtros label {
+  margin-bottom: 0;
+}
+
+.filtros label:first-child {
+  grid-column: 1 / -1;
+}
+
+@media (min-width: 560px) {
+  .filtros .grid {
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  }
+
+  .filtros label:first-child {
+    grid-column: span 2;
+  }
 }
 
 .campo-categoria {
@@ -30,7 +76,7 @@ label {
 }
 
 .campo-categoria button {
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .senha {
@@ -38,8 +84,7 @@ label {
 }
 
 .senha input {
-  display: block;
-  padding-right: 40px;
+  padding-right: 44px;
 }
 
 .senha input::-ms-reveal {
@@ -48,8 +93,13 @@ label {
 
 .senha button {
   position: absolute;
-  right: 4px;
-  bottom: 5px;
-  display: flex;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
   color: var(--mut);
 }

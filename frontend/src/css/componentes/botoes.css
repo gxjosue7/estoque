@@ -1,9 +1,23 @@
 button {
+  min-height: 40px;
   background: var(--card);
   border: 1px solid var(--bd);
-  border-radius: 6px;
-  padding: 7px 12px;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-weight: 500;
   cursor: pointer;
+  transition:
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    scale 150ms ease-out;
+}
+
+button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--txt) 7%, var(--card));
+}
+
+button:active:not(:disabled) {
+  scale: 0.96;
 }
 
 button.pri {
@@ -12,15 +26,24 @@ button.pri {
   color: var(--pri-t);
 }
 
+button.pri:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--pri) 85%, var(--txt));
+}
+
 button.link {
+  min-height: 32px;
   border: none;
   background: none;
   color: var(--pri);
-  padding: 2px 6px;
+  padding: 4px 8px;
 }
 
 button.perigo {
   color: var(--err);
+}
+
+button.link:hover:not(:disabled) {
+  background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
 button:disabled {

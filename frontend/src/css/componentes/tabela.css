@@ -5,20 +5,31 @@
 table {
   width: 100%;
   border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
 }
 
 th,
 td {
   text-align: left;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--bd);
   white-space: nowrap;
 }
 
 th {
-  font-size: 13px;
+  font-size: 12px;
   color: var(--mut);
   font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+tbody tr:hover {
+  background: color-mix(in srgb, var(--pri) 7%, transparent);
+}
+
+td:has(> button) {
+  width: 1%;
 }
 
 td.num,
@@ -35,6 +46,35 @@ th.num {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-top: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
   color: var(--mut);
+}
+
+@media (min-width: 900px) {
+  .tabela {
+    overflow: visible;
+  }
+
+  td:not(.num):not(:has(> button)) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  tbody tr {
+    animation: revelar linear both;
+    animation-timeline: view();
+    animation-range: entry;
+  }
+}
+
+@keyframes revelar {
+  from {
+    opacity: 0;
+    translate: 0 24px;
+    scale: 0.97;
+  }
 }

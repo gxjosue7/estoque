@@ -2,15 +2,31 @@ dialog {
   background: var(--card);
   color: var(--txt);
   border: 1px solid var(--bd);
-  border-radius: 10px;
-  padding: 20px;
+  border-radius: 16px;
+  box-shadow: var(--sombra);
+  padding: 24px;
   width: min(460px, 94vw);
 }
 
+dialog[open] {
+  animation: surgir 180ms ease-out;
+}
+
 dialog::backdrop {
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
 }
 
 dialog h3 {
   margin-top: 0;
+  font-size: 20px;
+}
+
+dialog form > .row {
+  margin-top: 20px;
+}
+
+dialog .grid {
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 0 12px;
 }
