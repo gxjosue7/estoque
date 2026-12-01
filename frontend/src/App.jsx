@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api, listarCategorias } from "./api.js";
 import Cabecalho from "./componentes/Cabecalho.jsx";
 import Categorias from "./componentes/categorias/Categorias.jsx";
+import Historico from "./componentes/historico/Historico.jsx";
 import Movimentacoes from "./componentes/movimentacoes/Movimentacoes.jsx";
 import Produtos from "./componentes/produtos/Produtos.jsx";
 import ModalLogin from "./componentes/sessao/ModalLogin.jsx";
@@ -73,6 +74,15 @@ export default function App() {
               Movimentações
             </button>
           )}
+          {usuario && (
+            <button
+              className={aba === "historico" ? "on" : ""}
+              aria-current={aba === "historico" ? "page" : undefined}
+              onClick={() => setAba("historico")}
+            >
+              Histórico
+            </button>
+          )}
         </nav>
         <div hidden={aba !== "produtos"}>
           <Produtos
@@ -91,6 +101,7 @@ export default function App() {
           />
         )}
         {aba === "movimentacoes" && <Movimentacoes />}
+        {aba === "historico" && <Historico onReverteu={carregarCategorias} />}
       </main>
       {loginAberto && (
         <ModalLogin onEntrar={entrar} onFechar={() => setLoginAberto(false)} />

@@ -45,3 +45,27 @@ class Movimentacao(models.Model):
 
     def __str__(self):
         return f"{self.tipo} {self.quantidade} x {self.produto}"
+
+
+class Historico(models.Model):
+    CRIOU = "CRIOU"
+    EDITOU = "EDITOU"
+    EXCLUIU = "EXCLUIU"
+    ACOES = [(CRIOU, "Criou"), (EDITOU, "Editou"), (EXCLUIU, "Excluiu")]
+
+    acao = models.CharField(max_length=7, choices=ACOES)
+    entidade = models.CharField(max_length=12)
+    objeto_id = models.PositiveBigIntegerField()
+    descricao = models.TextField()
+    # Estado do item antes e depois da ação, usado para reverter.
+    antes = models.JSONField(null=True)
+    depois = models.JSONField(null=True)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    revertido_em = models.DateTimeField(null=True)
+
+    class Meta:
+        ordering = ["-id"]
+
+    def __str__(self):
+        return self.descricao

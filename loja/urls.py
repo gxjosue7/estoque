@@ -3,6 +3,7 @@ from rest_framework.routers import DefaultRouter
 
 from .views import (
     CategoriaViewSet,
+    HistoricoViewSet,
     LoginView,
     LogoutView,
     MovimentacaoViewSet,
@@ -14,6 +15,7 @@ router = DefaultRouter()
 router.register("produtos", ProdutoViewSet, basename="produto")
 router.register("categorias", CategoriaViewSet, basename="categoria")
 router.register("movimentacoes", MovimentacaoViewSet, basename="movimentacao")
+router.register("historico", HistoricoViewSet, basename="historico")
 
 urlpatterns = [
     path("registro/", RegistroView.as_view()),

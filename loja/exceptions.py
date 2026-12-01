@@ -4,6 +4,7 @@ NAO_ENCONTRADO = {
     "Produto": "Produto não encontrado.",
     "Categoria": "Categoria não encontrada.",
     "Movimentacao": "Movimentação não encontrada.",
+    "Historico": "Registro não encontrado.",
 }
 
 

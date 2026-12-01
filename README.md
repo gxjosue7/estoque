@@ -19,13 +19,14 @@ Alunos: Matheus Bernardes e Josué Xavier
 
 Controle de estoque de uma loja de informática: cadastro de produtos e categorias, e registro das entradas e saídas de mercadoria, com identificação de quem fez cada movimentação.
 
-## Entidades (3 tabelas)
+## Entidades (4 tabelas)
 
 | Modelo | Campos | Relacionamentos |
 |---|---|---|
 | `Categoria` | `nome` (único) | tem vários produtos |
 | `Produto` | `nome`, `preco`, `marca`, `estoque`, `descricao` | pertence a uma categoria (opcional) |
 | `Movimentacao` | `tipo` (`ENTRADA` ou `SAIDA`), `quantidade`, `criado_em` | pertence a um produto e a um usuário |
+| `Historico` | `acao`, `entidade`, `objeto_id`, `descricao`, `antes`, `depois`, `criado_em`, `revertido_em` | pertence a um usuário |
 
 A autenticação usa o `User` do Django e o `Token` do Django REST Framework, que não contam como tabelas do projeto.
 
@@ -38,12 +39,30 @@ A autenticação usa o `User` do Django e o `Token` do Django REST Framework, qu
 5. Excluir um produto apaga as movimentações dele.
 6. Excluir uma categoria mantém os produtos, que ficam sem categoria.
 7. Não é possível cadastrar um nome de usuário já em uso, mesmo mudando maiúsculas e minúsculas.
+8. Criações, edições e exclusões de produtos e categorias, e movimentações feitas pela API, entram no histórico e podem ser revertidas uma vez.
+
+## Histórico e reversão
+
+| Ação revertida | Efeito | Recusada quando |
+|---|---|---|
+| Criação de categoria | exclui a categoria | ela foi alterada depois ou tem produtos |
+| Criação de produto | exclui o produto | ele foi alterado depois ou tem movimentações |
+| Edição | devolve o valor anterior dos campos que a edição mudou; os outros são mantidos | um desses campos mudou de novo, o item foi excluído, o nome antigo da categoria está em uso ou a categoria anterior foi excluída |
+| Exclusão de categoria | recria a categoria com o mesmo id e devolve a ela os produtos que continuam sem categoria | o nome está em uso ou um produto dela foi excluído depois e ainda não voltou |
+| Exclusão de produto | recria o produto com o mesmo id e as movimentações dele | a categoria dele foi excluída e ainda não voltou |
+| Movimentação | registra a operação contrária (estorno); a original continua na lista | não há estoque para o estorno ou o produto foi excluído |
+
+- Uma reversão recusada não altera nada e devolve 400 com o motivo. Em geral, basta reverter da ação mais recente para a mais antiga.
+- A reversão não gera um novo registro no histórico; o registro original passa a mostrar quando foi revertido.
+- Qualquer usuário logado vê o histórico inteiro e pode reverter qualquer ação.
+- Alterações feitas pelo `/admin/` ou pelo `seed` não entram no histórico, assim como as anteriores a esta funcionalidade.
 
 ## Requisitos atendidos
 
 | Requisito | No projeto | Onde está |
 |---|---|---|
 | API REST e CRUD | CRUD de produtos e categorias; movimentações só criam e consultam | `loja/views/`, `loja/urls.py` |
+| Histórico e reversão | consulta das ações e desfazer | `loja/historico.py`, `loja/views/historico.py` |
 | Persistência em banco | SQLite local, Postgres (Neon) em produção | `loja/models.py`, `loja/migrations/`, `config/settings.py` |
 | Validação | regras por campo e erros em `detail` | `loja/serializers/`, `loja/exceptions.py` |
 | Regra de negócio | entrada e saída atualizam o estoque | `loja/serializers/movimentacao.py` |
@@ -51,7 +70,7 @@ A autenticação usa o `User` do Django e o `Token` do Django REST Framework, qu
 | Paginação | `page` e `page_size` | `loja/pagination.py` |
 | Apresentação | este README e demonstração com Thunder Client e interface web | `README.md` |
 | Opcional: front-end | React com Vite, com relatório para o Excel | `frontend/` |
-| Opcional: 3 ou mais models | `Categoria`, `Produto`, `Movimentacao` | `loja/models.py` |
+| Opcional: 3 ou mais models | `Categoria`, `Produto`, `Movimentacao`, `Historico` | `loja/models.py` |
 | Opcional: publicação | Vercel | `vercel.json`, `config/settings.py` |
 | Opcional: autenticação | cadastro, login e logout com token | `loja/views/autenticacao.py`, `loja/serializers/usuario.py` |
 | Documentação da API | Swagger (`/api/docs/`) e Redoc (`/api/redoc/`) | `config/urls.py` |
@@ -76,12 +95,15 @@ A autenticação usa o `User` do Django e o `Token` do Django REST Framework, qu
 | Cadastrar usuário | POST | `/api/registro/` | 201 | 400 |
 | Entrar | POST | `/api/login/` | 200 | 400 |
 | Sair | POST | `/api/logout/` | 204 | 401 |
+| Listar histórico | GET | `/api/historico/` | 200 | 400, 401 |
+| Buscar registro do histórico | GET | `/api/historico/{id}/` | 200 | 401, 404 |
+| Reverter ação | POST | `/api/historico/{id}/reverter/` | 200 | 400, 401, 404 |
 
 O método `PATCH` não está disponível (405).
 
 ## API: autenticação
 
-A leitura de produtos e categorias é pública. A escrita e as movimentações exigem o token no cabeçalho:
+A leitura de produtos e categorias é pública. A escrita, as movimentações e o histórico exigem o token no cabeçalho:
 
 ```
 Authorization: Token <token>
@@ -132,6 +154,20 @@ Movimentação:
 
 A resposta inclui também `id`, `produto_nome`, `usuario` e `criado_em`.
 
+Reverter uma ação (`POST /api/historico/{id}/reverter/`) não tem corpo. Cada registro do histórico tem este formato:
+
+```json
+{
+  "id": 12,
+  "acao": "EXCLUIU",
+  "entidade": "categoria",
+  "descricao": "Excluiu a categoria \"Áudio\"",
+  "usuario": "demo",
+  "criado_em": "2026-12-01T10:00:00-03:00",
+  "revertido_em": null
+}
+```
+
 ## API: validação
 
 | Campo | Regra |
@@ -173,7 +209,7 @@ Em `GET /api/produtos/`:
 | `ordering` | `?ordering=-preco` | `nome`, `preco`, `marca`, `estoque` ou `descricao`; com `-`, decrescente |
 | `page`, `page_size` | `?page=2&page_size=20` | padrão 1 e 10; máximo 100 |
 
-A paginação vale também para categorias e movimentações. Valores inválidos devolvem 400. A ordem de aplicação é **filtro → busca → ordenação → paginação**. Formato da resposta:
+A paginação vale também para categorias, movimentações e histórico. Valores inválidos devolvem 400. A ordem de aplicação é **filtro → busca → ordenação → paginação**. Formato da resposta:
 
 ```json
 { "page": 1, "page_size": 10, "total_pages": 6, "results": [] }
@@ -229,6 +265,7 @@ Nas próximas vezes, basta ativar o ambiente virtual e rodar `python manage.py r
 O banco é o SQLite: um único arquivo, `db.sqlite3`, criado na pasta do projeto pelo comando `migrate`. Não é preciso instalar um servidor de banco.
 
 - Os dados continuam salvos depois de desligar e religar o servidor.
+- Depois de atualizar o código, rode `python manage.py migrate` para criar as tabelas novas.
 - O arquivo não vai para o Git. Em outro computador, rode `migrate` e `seed` para criar o banco.
 - O comando `seed` cria o usuário de teste e, se não houver produtos, cadastra 60 em 5 categorias.
 
@@ -244,7 +281,7 @@ Abra http://localhost:5173/. Em http://localhost:8000/ a tela só muda depois de
 
 ## Como testar
 
-Para rodar os 42 testes automáticos:
+Para rodar os 50 testes automáticos:
 
 ```bash
 python manage.py test
@@ -254,7 +291,7 @@ python manage.py test
 
 1. Use a base `http://localhost:8000/api` ou `https://apiestoque.vercel.app/api` e mantenha a `/` no fim dos endereços.
 2. Faça `POST /login/` com o usuário de teste e copie o `token`.
-3. Nas escritas e nas movimentações, envie o cabeçalho `Authorization: Token <token>`.
+3. Nas escritas, nas movimentações e no histórico, envie o cabeçalho `Authorization: Token <token>`.
 
 ### Interface web
 
@@ -263,6 +300,7 @@ python manage.py test
 | Produtos | listar, filtrar (inclusive por categoria), buscar, ordenar, paginar e exportar o resultado filtrado para o Excel | tudo isso, mais criar, editar, excluir e movimentar |
 | Categorias | listar e paginar | criar, editar e excluir |
 | Movimentações | não aparece | consultar as 50 mais recentes |
+| Histórico | não aparece | consultar as ações, da mais recente para a mais antiga, e reverter |
 
 ### Recursos da interface
 
@@ -306,6 +344,8 @@ python manage.py seed
 3. Na Vercel, importe o repositório e cadastre as variáveis `DATABASE_URL` e `SECRET_KEY` (uma chave aleatória longa).
 4. Faça o deploy. O front fica em `/`, a API em `/api/` e o Swagger em `/api/docs/`.
 
+Quando uma versão trouxer migrações novas (como a tabela do histórico), rode `python manage.py migrate` com a `DATABASE_URL` de produção antes do deploy.
+
 ## Estrutura: back-end e raiz
 
 ```
@@ -323,11 +363,13 @@ estoque/
 │   │       └── seed.py              cria o usuário de teste e os produtos
 │   ├── migrations/
 │   │   ├── __init__.py
-│   │   └── 0001_initial.py          criação das tabelas
+│   │   ├── 0001_initial.py          criação das tabelas
+│   │   └── 0002_historico.py        tabela do histórico
 │   ├── serializers/                 conversão e validação dos dados
 │   │   ├── __init__.py
 │   │   ├── campos.py                tipos de campo com validação rígida
 │   │   ├── categoria.py
+│   │   ├── historico.py
 │   │   ├── movimentacao.py          regra de negócio do estoque
 │   │   ├── produto.py
 │   │   └── usuario.py               cadastro e token
@@ -337,6 +379,7 @@ estoque/
 │   │   ├── test_autenticacao.py
 │   │   ├── test_categorias.py
 │   │   ├── test_documentacao.py
+│   │   ├── test_historico.py
 │   │   ├── test_listagem.py
 │   │   ├── test_movimentacoes.py
 │   │   ├── test_produtos.py
@@ -346,12 +389,14 @@ estoque/
 │   │   ├── autenticacao.py          cadastro, login e logout
 │   │   ├── base.py                  CRUD sem PATCH
 │   │   ├── categoria.py
+│   │   ├── historico.py
 │   │   ├── movimentacao.py
 │   │   └── produto.py
 │   ├── __init__.py
 │   ├── admin.py                     tabelas no painel administrativo
 │   ├── exceptions.py                formato dos erros
 │   ├── filters.py                   filtros e ordenação
+│   ├── historico.py                 registro e reversão das ações
 │   ├── models.py                    tabelas
 │   ├── pagination.py                paginação
 │   └── urls.py                      rotas da API
@@ -372,6 +417,9 @@ frontend/                            interface em React
 │   │   │   ├── Categorias.jsx
 │   │   │   ├── ModalCategoria.jsx
 │   │   │   └── TabelaCategorias.jsx
+│   │   ├── historico/
+│   │   │   ├── Historico.jsx
+│   │   │   └── TabelaHistorico.jsx
 │   │   ├── movimentacoes/
 │   │   │   ├── ModalMovimentacao.jsx
 │   │   │   ├── Movimentacoes.jsx
