@@ -31,13 +31,20 @@ export async function api(caminho, { metodo = "GET", corpo } = {}) {
   return dados;
 }
 
-export async function listarCategorias() {
-  const categorias = [];
+export async function listarTodos(caminho, filtros) {
+  const parametros = new URLSearchParams(filtros);
+  const itens = [];
   let pagina = 1;
   let resposta;
+  parametros.set("page_size", 100);
   do {
-    resposta = await api(`/categorias/?page_size=100&page=${pagina}`);
-    categorias.push(...resposta.results);
+    parametros.set("page", pagina);
+    resposta = await api(`${caminho}?${parametros}`);
+    itens.push(...resposta.results);
   } while (pagina++ < resposta.total_pages);
-  return categorias;
+  return itens;
+}
+
+export function listarCategorias() {
+  return listarTodos("/categorias/");
 }

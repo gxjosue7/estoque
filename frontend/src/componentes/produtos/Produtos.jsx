@@ -1,11 +1,20 @@
 import { useEffect, useState } from "react";
-import { api } from "../../api.js";
+import { api, listarTodos } from "../../api.js";
+import { baixarRelatorio } from "../../relatorio.js";
 import Mensagem from "../Mensagem.jsx";
 import Paginacao from "../Paginacao.jsx";
 import ModalMovimentacao from "../movimentacoes/ModalMovimentacao.jsx";
 import FiltrosProdutos from "./FiltrosProdutos.jsx";
 import ModalProduto from "./ModalProduto.jsx";
 import TabelaProdutos from "./TabelaProdutos.jsx";
+
+function parametrosDe(filtros) {
+  const parametros = new URLSearchParams();
+  for (const [nome, valor] of Object.entries(filtros)) {
+    if (valor.trim()) parametros.set(nome, valor.trim());
+  }
+  return parametros;
+}
 
 export default function Produtos({
   logado,
@@ -20,13 +29,12 @@ export default function Produtos({
   const [aviso, setAviso] = useState("");
   const [recarga, setRecarga] = useState(0);
   const [janela, setJanela] = useState(null);
+  const [exportando, setExportando] = useState(false);
 
   useEffect(() => {
     let consultaAtual = true;
-    const parametros = new URLSearchParams({ page: pagina });
-    for (const [nome, valor] of Object.entries(filtros)) {
-      if (valor.trim()) parametros.set(nome, valor.trim());
-    }
+    const parametros = parametrosDe(filtros);
+    parametros.set("page", pagina);
 
     api(`/produtos/?${parametros}`)
       .then((resposta) => {
@@ -72,18 +80,41 @@ export default function Produtos({
     }
   }
 
+  async function exportar() {
+    setErro("");
+    setAviso("");
+    setExportando(true);
+    try {
+      const produtos = await listarTodos("/produtos/", parametrosDe(filtros));
+      if (!produtos.length) {
+        throw new Error("Nenhum produto para exportar com esses filtros.");
+      }
+      baixarRelatorio(produtos);
+      setAviso(`Relatório gerado com ${produtos.length} produto(s).`);
+    } catch (falha) {
+      setErro(falha.message);
+    } finally {
+      setExportando(false);
+    }
+  }
+
   return (
     <section className="card">
       <div className="titulo">
         <h2>Produtos</h2>
-        {logado && (
-          <button
-            className="pri"
-            onClick={() => setJanela({ tipo: "produto", produto: null })}
-          >
-            + Novo produto
+        <div className="row">
+          <button onClick={exportar} disabled={exportando}>
+            Exportar para Excel
           </button>
-        )}
+          {logado && (
+            <button
+              className="pri"
+              onClick={() => setJanela({ tipo: "produto", produto: null })}
+            >
+              + Novo produto
+            </button>
+          )}
+        </div>
       </div>
       <Mensagem texto={erro} />
       <Mensagem texto={aviso} tipo="ok" />

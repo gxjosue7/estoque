@@ -50,7 +50,7 @@ A autenticação usa o `User` do Django e o `Token` do Django REST Framework, qu
 | Filtro, busca e ordenação | parâmetros em `/api/produtos/` | `loja/filters.py`, `loja/views/produto.py` |
 | Paginação | `page` e `page_size` | `loja/pagination.py` |
 | Apresentação | este README e demonstração com Thunder Client e interface web | `README.md` |
-| Opcional: front-end | React com Vite | `frontend/` |
+| Opcional: front-end | React com Vite, com relatório para o Excel | `frontend/` |
 | Opcional: 3 ou mais models | `Categoria`, `Produto`, `Movimentacao` | `loja/models.py` |
 | Opcional: publicação | Vercel | `vercel.json`, `config/settings.py` |
 | Opcional: autenticação | cadastro, login e logout com token | `loja/views/autenticacao.py`, `loja/serializers/usuario.py` |
@@ -260,9 +260,34 @@ python manage.py test
 
 | Aba | Sem login | Com login |
 |---|---|---|
-| Produtos | listar, filtrar (inclusive por categoria), buscar, ordenar e paginar | criar, editar, excluir e movimentar |
+| Produtos | listar, filtrar (inclusive por categoria), buscar, ordenar, paginar e exportar para Excel (CSV) o resultado filtrado | tudo isso, mais criar, editar, excluir e movimentar |
 | Categorias | listar e paginar | criar, editar e excluir |
 | Movimentações | não aparece | consultar as 50 mais recentes |
+
+### Recursos da interface
+
+| Recurso | Como funciona |
+|---|---|
+| Conta | entrar, criar conta (com confirmação de senha) e sair; o botão de olho mostra a senha |
+| Sessão | continua após recarregar a página; um token inválido volta ao modo leitura |
+| Estoque baixo | quantidades de 5 ou menos aparecem em vermelho |
+| Categorias | o filtro e o formulário de produto se atualizam sem recarregar a página |
+| Visual | tema claro ou escuro conforme o sistema, layout adaptado ao celular e animações |
+
+As linhas das tabelas são animadas na rolagem em telas largas, nos navegadores com suporte.
+
+### Relatório para o Excel
+
+1. Na aba **Produtos**, escolha os filtros e clique em **Filtrar**.
+2. Clique em **Exportar para Excel** para baixar o arquivo `estoque-AAAA-MM-DD.csv`.
+
+| Item | No relatório |
+|---|---|
+| Produtos | todos os do filtro aplicado, de todas as páginas, na ordem escolhida |
+| Colunas | código, nome, marca, categoria, preço, estoque e descrição |
+| Formato | CSV em UTF-8, separado por `;` e com vírgula decimal (Excel em português) |
+| Segurança | texto que começa com `=`, `+`, `-` ou `@` recebe um apóstrofo, para não virar fórmula |
+| Acesso | funciona sem login |
 
 ## Publicação na Vercel
 
@@ -379,6 +404,7 @@ frontend/                            interface em React
 │   ├── App.jsx                  monta a tela
 │   ├── api.js                   comunicação com a API
 │   ├── main.jsx                 início do React
+│   ├── relatorio.js             exportação para o Excel (CSV)
 │   └── sessao.js                token do usuário
 ├── index.html
 ├── package-lock.json
