@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const FILTROS_VAZIOS = {
   search: "",
   marca: "",
+  categoria: "",
   preco_minimo: "",
   preco_maximo: "",
   estoque_minimo: "",
@@ -11,8 +12,18 @@ const FILTROS_VAZIOS = {
   page_size: "10",
 };
 
-export default function FiltrosProdutos({ onFiltrar }) {
+export default function FiltrosProdutos({ categorias, onFiltrar }) {
   const [campos, setCampos] = useState(FILTROS_VAZIOS);
+
+  useEffect(() => {
+    const excluida =
+      campos.categoria &&
+      !categorias.some(({ id }) => String(id) === campos.categoria);
+    if (!excluida) return;
+    const novosCampos = { ...campos, categoria: "" };
+    setCampos(novosCampos);
+    onFiltrar(novosCampos);
+  }, [categorias]);
 
   function alterar(evento) {
     const { name, value, tagName } = evento.target;
@@ -46,6 +57,17 @@ export default function FiltrosProdutos({ onFiltrar }) {
         <label>
           Marca
           <input {...campo("marca")} placeholder="ex.: Dell" />
+        </label>
+        <label>
+          Categoria
+          <select {...campo("categoria")}>
+            <option value="">Todas</option>
+            {categorias?.map((categoria) => (
+              <option key={categoria.id} value={categoria.id}>
+                {categoria.nome}
+              </option>
+            ))}
+          </select>
         </label>
         <label>
           Preço mín.

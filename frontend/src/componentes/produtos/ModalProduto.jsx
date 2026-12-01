@@ -3,7 +3,14 @@ import { api } from "../../api.js";
 import Mensagem from "../Mensagem.jsx";
 import ModalFormulario from "../ModalFormulario.jsx";
 
-export default function ModalProduto({ produto, onSalvo, onFechar }) {
+export default function ModalProduto({
+  produto,
+  categorias,
+  erroCategorias,
+  onCategoriasMudaram,
+  onSalvo,
+  onFechar,
+}) {
   const [campos, setCampos] = useState({
     nome: produto?.nome ?? "",
     marca: produto?.marca ?? "",
@@ -12,21 +19,11 @@ export default function ModalProduto({ produto, onSalvo, onFechar }) {
     categoria: produto?.categoria ?? "",
     descricao: produto?.descricao ?? "",
   });
-  const [categorias, setCategorias] = useState([]);
   const [erroCategoria, setErroCategoria] = useState("");
 
   useEffect(() => {
-    carregarCategorias();
+    onCategoriasMudaram();
   }, []);
-
-  async function carregarCategorias() {
-    try {
-      const resposta = await api("/categorias/?page_size=100");
-      setCategorias(resposta.results);
-    } catch (falha) {
-      setErroCategoria(falha.message);
-    }
-  }
 
   function alterar(evento) {
     const { name, value } = evento.target;
@@ -46,7 +43,7 @@ export default function ModalProduto({ produto, onSalvo, onFechar }) {
         metodo: "POST",
         corpo: { nome },
       });
-      await carregarCategorias();
+      await onCategoriasMudaram();
       setCampos((atuais) => ({ ...atuais, categoria: nova.id }));
     } catch (falha) {
       setErroCategoria(falha.message);
@@ -91,13 +88,13 @@ export default function ModalProduto({ produto, onSalvo, onFechar }) {
           <input {...campo("estoque")} type="number" step="1" required />
         </label>
       </div>
-      <Mensagem texto={erroCategoria} />
+      <Mensagem texto={erroCategoria || erroCategorias} />
       <div className="row campo-categoria">
         <label>
           Categoria
           <select {...campo("categoria")}>
             <option value="">— sem categoria —</option>
-            {categorias.map((categoria) => (
+            {categorias?.map((categoria) => (
               <option key={categoria.id} value={categoria.id}>
                 {categoria.nome}
               </option>

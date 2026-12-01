@@ -1,6 +1,7 @@
-import { useState } from "react";
-import { api } from "./api.js";
+import { useEffect, useState } from "react";
+import { api, listarCategorias } from "./api.js";
 import Cabecalho from "./componentes/Cabecalho.jsx";
+import Categorias from "./componentes/categorias/Categorias.jsx";
 import Movimentacoes from "./componentes/movimentacoes/Movimentacoes.jsx";
 import Produtos from "./componentes/produtos/Produtos.jsx";
 import ModalLogin from "./componentes/sessao/ModalLogin.jsx";
@@ -10,6 +11,21 @@ export default function App() {
   const [usuario, setUsuario] = useState(lerUsuario);
   const [aba, setAba] = useState("produtos");
   const [loginAberto, setLoginAberto] = useState(false);
+  const [categorias, setCategorias] = useState(null);
+  const [erroCategorias, setErroCategorias] = useState("");
+
+  useEffect(() => {
+    carregarCategorias();
+  }, []);
+
+  async function carregarCategorias() {
+    try {
+      setCategorias(await listarCategorias());
+      setErroCategorias("");
+    } catch (falha) {
+      setErroCategorias(falha.message);
+    }
+  }
 
   function entrar(sessao) {
     salvarSessao(sessao);
@@ -41,6 +57,13 @@ export default function App() {
           >
             Produtos
           </button>
+          <button
+            className={aba === "categorias" ? "on" : ""}
+            aria-current={aba === "categorias" ? "page" : undefined}
+            onClick={() => setAba("categorias")}
+          >
+            Categorias
+          </button>
           {usuario && (
             <button
               className={aba === "movimentacoes" ? "on" : ""}
@@ -52,8 +75,21 @@ export default function App() {
           )}
         </nav>
         <div hidden={aba !== "produtos"}>
-          <Produtos logado={Boolean(usuario)} />
+          <Produtos
+            logado={Boolean(usuario)}
+            categorias={categorias}
+            erroCategorias={erroCategorias}
+            onCategoriasMudaram={carregarCategorias}
+          />
         </div>
+        {aba === "categorias" && (
+          <Categorias
+            categorias={categorias}
+            erroCarga={erroCategorias}
+            logado={Boolean(usuario)}
+            onMudou={carregarCategorias}
+          />
+        )}
         {aba === "movimentacoes" && <Movimentacoes />}
       </main>
       {loginAberto && (

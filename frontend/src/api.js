@@ -28,3 +28,14 @@ export async function api(caminho, { metodo = "GET", corpo } = {}) {
   if (!resposta?.ok) throw new Error(textoErro(dados?.detail));
   return dados;
 }
+
+export async function listarCategorias() {
+  const categorias = [];
+  let pagina = 1;
+  let resposta;
+  do {
+    resposta = await api(`/categorias/?page_size=100&page=${pagina}`);
+    categorias.push(...resposta.results);
+  } while (pagina++ < resposta.total_pages);
+  return categorias;
+}

@@ -7,7 +7,12 @@ import FiltrosProdutos from "./FiltrosProdutos.jsx";
 import ModalProduto from "./ModalProduto.jsx";
 import TabelaProdutos from "./TabelaProdutos.jsx";
 
-export default function Produtos({ logado }) {
+export default function Produtos({
+  logado,
+  categorias,
+  erroCategorias,
+  onCategoriasMudaram,
+}) {
   const [filtros, setFiltros] = useState({});
   const [pagina, setPagina] = useState(1);
   const [dados, setDados] = useState(null);
@@ -36,7 +41,7 @@ export default function Produtos({ logado }) {
     return () => {
       consultaAtual = false;
     };
-  }, [filtros, pagina, recarga]);
+  }, [filtros, pagina, recarga, categorias]);
 
   function filtrar(novosFiltros) {
     setAviso("");
@@ -82,7 +87,7 @@ export default function Produtos({ logado }) {
       </div>
       <Mensagem texto={erro} />
       <Mensagem texto={aviso} tipo="ok" />
-      <FiltrosProdutos onFiltrar={filtrar} />
+      <FiltrosProdutos categorias={categorias} onFiltrar={filtrar} />
       {!dados && !erro && <p className="mut">Carregando...</p>}
       {dados && (
         <>
@@ -105,6 +110,9 @@ export default function Produtos({ logado }) {
       {janela?.tipo === "produto" && (
         <ModalProduto
           produto={janela.produto}
+          categorias={categorias}
+          erroCategorias={erroCategorias}
+          onCategoriasMudaram={onCategoriasMudaram}
           onSalvo={concluir}
           onFechar={() => setJanela(null)}
         />
