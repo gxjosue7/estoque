@@ -32,3 +32,24 @@ label {
 .campo-categoria button {
   margin-bottom: 10px;
 }
+
+.senha {
+  position: relative;
+}
+
+.senha input {
+  display: block;
+  padding-right: 40px;
+}
+
+.senha input::-ms-reveal {
+  display: none;
+}
+
+.senha button {
+  position: absolute;
+  right: 4px;
+  bottom: 5px;
+  display: flex;
+  color: var(--mut);
+}

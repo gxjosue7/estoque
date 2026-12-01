@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../../api.js";
 import ModalFormulario from "../ModalFormulario.jsx";
+import CampoSenha from "./CampoSenha.jsx";
 
 export default function ModalLogin({ onEntrar, onFechar }) {
   const [cadastro, setCadastro] = useState(false);
@@ -56,39 +57,26 @@ export default function ModalLogin({ onEntrar, onFechar }) {
           required
         />
       </label>
-      <label>
-        {cadastro ? "Senha (6 a 128 caracteres)" : "Senha"}
-        <input
-          type={verSenha ? "text" : "password"}
-          value={password}
-          onChange={(evento) => setPassword(evento.target.value)}
-          autoComplete={cadastro ? "new-password" : "current-password"}
-          minLength={cadastro ? 6 : undefined}
-          maxLength={cadastro ? 128 : undefined}
-          required
-        />
-      </label>
+      <CampoSenha
+        rotulo={cadastro ? "Senha (6 a 128 caracteres)" : "Senha"}
+        ver={verSenha}
+        onAlternar={() => setVerSenha(!verSenha)}
+        value={password}
+        onChange={(evento) => setPassword(evento.target.value)}
+        autoComplete={cadastro ? "new-password" : "current-password"}
+        minLength={cadastro ? 6 : undefined}
+        maxLength={cadastro ? 128 : undefined}
+      />
       {cadastro && (
-        <label>
-          Confirmar senha
-          <input
-            type={verSenha ? "text" : "password"}
-            value={confirmacao}
-            onChange={(evento) => setConfirmacao(evento.target.value)}
-            autoComplete="new-password"
-            required
-          />
-        </label>
+        <CampoSenha
+          rotulo="Confirmar senha"
+          ver={verSenha}
+          onAlternar={() => setVerSenha(!verSenha)}
+          value={confirmacao}
+          onChange={(evento) => setConfirmacao(evento.target.value)}
+          autoComplete="new-password"
+        />
       )}
-      <p>
-        <button
-          type="button"
-          className="link"
-          onClick={() => setVerSenha(!verSenha)}
-        >
-          {verSenha ? "Ocultar senha" : "Ver senha"}
-        </button>
-      </p>
     </ModalFormulario>
   );
 }

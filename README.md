@@ -356,6 +356,7 @@ frontend/                            interface em React
 │   │   │   ├── Produtos.jsx
 │   │   │   └── TabelaProdutos.jsx
 │   │   ├── sessao/
+│   │   │   ├── CampoSenha.jsx   senha com botão de olho
 │   │   │   └── ModalLogin.jsx
 │   │   ├── Cabecalho.jsx
 │   │   ├── Mensagem.jsx         aviso de sucesso ou erro
