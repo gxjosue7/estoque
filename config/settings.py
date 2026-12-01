@@ -1,9 +1,11 @@
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-SECRET_KEY = "chave-usada-somente-para-rodar-localmente"
-DEBUG = True
+# Os padrões servem só para rodar localmente; em produção defina as duas variáveis.
+SECRET_KEY = os.environ.get("SECRET_KEY", "chave-usada-somente-para-rodar-localmente")
+DEBUG = os.environ.get("DEBUG", "1") == "1"
 ALLOWED_HOSTS = ["localhost", "127.0.0.1"]
 
 INSTALLED_APPS = [
